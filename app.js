@@ -377,6 +377,7 @@ tl.addEventListener('scroll', () => {
   seek(tl.scrollLeft / S.pps);
 }, { passive: true });
 const thumbAt = (c, st) => { if (!c.th || !c.th.length) return ''; return c.th[clamp(Math.round(st / c.tw - 0.5), 0, c.th.length - 1)]; };
+const HD = '<i class="hd l" data-h="l"></i><i class="hd r" data-h="r"></i>';
 const drawTL = () => {
   if (!P) return;
   const pd = pad(), T = total(), pps = S.pps, W = Math.max(T * pps, 1) + pd * 2;
@@ -393,21 +394,71 @@ const drawTL = () => {
     if (c.k === 'c') inner = `<span>${c.text || '色'}</span>`;
     else { const tw = Math.max(20, 62 * (c.aw / c.ah)), n = Math.ceil(w / tw); for (let i = 0; i < n && i < 400; i++) { const st = c.k === 'v' ? c.in + (i * tw / pps) * c.speed : 0; inner += `<img src="${c.k === 'v' ? thumbAt(c, st) : (c.th[0] || '')}" style="width:${tw}px">`; } }
     const bg = c.k === 'c' ? (String(c.color).startsWith('g:') ? `background:linear-gradient(90deg,${c.color.slice(2)})` : `background:${c.color}`) : '';
-    return `<div class="clip ${c.k === 'c' ? 'color' : ''} ${sel.k === 'c' && sel.id === c.id ? 'on' : ''}" data-c="${c.id}" style="left:${x}px;width:${w}px;${bg}">${inner}<span class="cd">${(g.e - g.s).toFixed(1)}s</span>${c.speed !== 1 && c.k === 'v' ? `<span class="sp">${c.speed}x</span>` : ''}</div>`
+    return `<div class="clip ${c.k === 'c' ? 'color' : ''} ${sel.k === 'c' && sel.id === c.id ? 'on' : ''}" data-c="${c.id}" style="left:${x}px;width:${w}px;${bg}">${inner}<span class="cd">${(g.e - g.s).toFixed(1)}s</span>${c.speed !== 1 && c.k === 'v' ? `<span class="sp">${c.speed}x</span>` : ''}${sel.k === 'c' && sel.id === c.id ? HD : ''}</div>`
       + (g.i > 0 ? `<button class="tr ${c.tr !== 'none' ? 'has' : ''}" data-tr="${c.id}" style="left:${x - 1}px">${c.tr !== 'none' ? '⧓' : '+'}</button>` : '');
   }).join('') + `<span class="lab">映像</span>`;
-  $('#trow').innerHTML = P.texts.map(T => `<div class="bar ${sel.k === 't' && sel.id === T.id ? 'on' : ''}" data-t="${T.id}" style="left:${T.s * pps}px;width:${Math.max(8, T.d * pps - 2)}px">Aa ${esc((T.text || '').replace(/\n/g, ' '))}</div>`).join('') + `<span class="lab">文字</span>`;
-  $('#arow').innerHTML = P.auds.map(a => `<div class="bar ${a.rec ? 'rec' : ''} ${sel.k === 'a' && sel.id === a.id ? 'on' : ''}" data-au="${a.id}" style="left:${a.s * pps}px;width:${Math.max(8, a.d * pps - 2)}px">${a.rec ? '🎙' : '♪'} ${esc(a.name || '')}</div>`).join('') + `<span class="lab">音</span>`;
+  $('#trow').innerHTML = P.texts.map(T => `<div class="bar ${sel.k === 't' && sel.id === T.id ? 'on' : ''}" data-t="${T.id}" style="left:${T.s * pps}px;width:${Math.max(8, T.d * pps - 2)}px">Aa ${esc((T.text || '').replace(/\n/g, ' '))}${sel.k === 't' && sel.id === T.id ? HD : ''}</div>`).join('') + `<span class="lab">文字</span>`;
+  $('#arow').innerHTML = P.auds.map(a => `<div class="bar ${a.rec ? 'rec' : ''} ${sel.k === 'a' && sel.id === a.id ? 'on' : ''}" data-au="${a.id}" style="left:${a.s * pps}px;width:${Math.max(8, a.d * pps - 2)}px">${a.rec ? '🎙' : '♪'} ${esc(a.name || '')}${sel.k === 'a' && sel.id === a.id ? HD : ''}</div>`).join('') + `<span class="lab">音</span>`;
   follow();
 };
 tlIn.addEventListener('click', e => {
+  if (tdrag || noClick) return;
   const tr = e.target.closest('[data-tr]'); if (tr) { S.sel = { k: 'c', id: tr.dataset.tr }; refresh(); return transSheet(); }
   const c = e.target.closest('[data-c]'), t = e.target.closest('[data-t]'), a = e.target.closest('[data-au]');
   const ns = c ? { k: 'c', id: c.dataset.c } : t ? { k: 't', id: t.dataset.t } : a ? { k: 'a', id: a.dataset.au } : null;
   S.sel = ns && !(S.sel && S.sel.id === ns.id) ? ns : null;
+  if (S.sel && !localStorage.getItem('ma-hd')) { hint(S.sel.k === 'c' ? '黄色の端を指で動かすと、長さを変えられます' : '黄色の端で長さ、まん中をつかむと位置を動かせます'); try { localStorage.setItem('ma-hd', '1'); } catch { } }
   if (S.sel && S.sel.k === 't') { const T = findSel(); if (E.t < T.s || E.t >= T.s + T.d) { seek(T.s + Math.min(0.5, T.d / 2)); follow(); } }
   refresh();
 });
+/* タイムラインで、端を引っぱって長さを変える・つかんで動かす */
+let tdrag = null, noClick = false;
+const layoutTL = () => {   // 作り直さずに、位置と幅だけ直す(指で動かしている間)
+  const pps = S.pps, T = total(), vr = $('#vrow');
+  tlIn.style.width = Math.max(T * pps, 1) + pad() * 2 + 'px';
+  for (const g of segs()) {
+    const el = vr.querySelector(`[data-c="${g.c.id}"]`); if (el) { el.style.left = g.s * pps + 'px'; el.style.width = Math.max(6, (g.e - g.s) * pps - 2) + 'px'; el.querySelector('.cd').textContent = (g.e - g.s).toFixed(1) + 's'; }
+    const tr = vr.querySelector(`[data-tr="${g.c.id}"]`); if (tr) tr.style.left = g.s * pps - 1 + 'px';
+  }
+  for (const [arr, row, key] of [[P.texts, '#trow', 't'], [P.auds, '#arow', 'au']]) for (const o of arr) { const el = $(row).querySelector(`[data-${key}="${o.id}"]`); if (el) { el.style.left = o.s * pps + 'px'; el.style.width = Math.max(8, o.d * pps - 2) + 'px'; } }
+};
+const snapPts = self => { const p = [0, tdrag.t0]; for (const g of segs()) p.push(g.s, g.e); for (const o of [...P.texts, ...P.auds]) if (o !== self) p.push(o.s, o.s + o.d); return p; };
+const snap = (t, pts) => { const th = 9 / S.pps; let best = t, bd = th; for (const q of pts) { const d = Math.abs(q - t); if (d < bd) { bd = d; best = q; } } return best; };
+tlIn.addEventListener('pointerdown', e => {
+  const h = e.target.closest('.hd'), bar = e.target.closest('.bar.on');
+  if (!h && !bar) return;
+  const x = findSel(); if (!x) return;
+  e.preventDefault(); if (E.playing) pause();
+  tdrag = { side: h ? h.dataset.h : 'm', x0: e.clientX, o: JSON.parse(JSON.stringify(x)), x, k: S.sel.k, t0: E.t, moved: false };
+  tdrag.pts = snapPts(x);
+});
+window.addEventListener('pointermove', e => {
+  if (!tdrag) return;
+  const D = tdrag, dt = (e.clientX - D.x0) / S.pps, { x, o, side } = D;
+  if (!D.moved && Math.abs(e.clientX - D.x0) < 3) return;
+  D.moved = true; e.preventDefault();
+  let show = 0, label = '';
+  if (D.k === 'c') {
+    if (x.k === 'v') { if (side === 'r') x.out = clamp(o.out + dt * o.speed, o.in + 0.2, o.src); else x.in = clamp(o.in + dt * o.speed, 0, o.out - 0.2); }
+    else x.dur = clamp(side === 'r' ? o.dur + dt : o.dur - dt, 0.3, 60);
+    const g = segs().find(q => q.c === x); show = side === 'r' ? g.e - 0.04 : g.s; label = `${(g.e - g.s).toFixed(1)}秒`;
+  } else {
+    const isA = D.k === 'a', minS = isA ? Math.max(0, o.s - o.off) : 0, maxE = isA ? o.s + (o.src - o.off) : Infinity;
+    if (side === 'l') { x.s = clamp(snap(o.s + dt, D.pts), minS, o.s + o.d - 0.3); x.d = o.s + o.d - x.s; if (isA) x.off = o.off + (x.s - o.s); show = x.s + 0.02; }
+    else if (side === 'r') { const en = clamp(snap(o.s + o.d + dt, D.pts), o.s + 0.3, maxE); x.d = en - o.s; show = en - 0.05; }
+    else { let ns = Math.max(0, o.s + dt); const a = snap(ns, D.pts); if (a !== ns) ns = a; else { const b = snap(ns + o.d, D.pts); if (b !== ns + o.d) ns = Math.max(0, b - o.d); } x.s = ns; show = ns + 0.02; }
+    label = side === 'm' ? `${fmt(x.s)} から` : `${x.d.toFixed(1)}秒`;
+  }
+  layoutTL(); hint(label);
+  const t = clamp(show, 0, Math.max(0, total() - 0.001)); E.t = t;
+  const g = segAt(t); if (g && g.c.k === 'v') { const v = vidOf(g.c), tg = vidTarget(g, t); if (v.seeking) v._pend = tg; else v.currentTime = tg; }
+  E.dirty = true;
+}, { passive: false });
+const endTDrag = () => {
+  if (!tdrag) return; const D = tdrag; tdrag = null;
+  if (D.moved) { noClick = true; setTimeout(() => { noClick = false; }, 50); commit(); drawTL(); seek(Math.min(D.t0, total())); follow(); }
+};
+window.addEventListener('pointerup', endTDrag); window.addEventListener('pointercancel', endTDrag);
 document.querySelectorAll('.zoom button').forEach(b => b.onclick = () => { S.pps = clamp(S.pps * (b.dataset.z > 0 ? 1.5 : 1 / 1.5), 8, 300); drawTL(); });
 
 /* ---------- 下のボタン ---------- */

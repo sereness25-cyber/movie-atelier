@@ -65,6 +65,20 @@ const TANIMS = [['none', 'なし'], ['fade', 'ふわっと'], ['pop', 'ポン'],
 const COLORS = ['#ffffff', '#17161b', '#ff5a7a', '#ffb35a', '#ffe14a', '#5ad17a', '#4ac7ff', '#6f7bff', '#b88cff', '#ff9ad5'];
 const BGS = ['#17161b', '#ffffff', '#ffe1e8', '#fff3c4', '#d8f3e3', '#d6ecff', '#e8defc', 'g:#ff5a7a,#ffb35a', 'g:#6f7bff,#4ac7ff', 'g:#b88cff,#ff9ad5', 'g:#1d2b64,#f8cdda', 'g:#0f2027,#2c5364'];
 const TD = 0.6;   // 切りかえの長さ
+const FXS = [['pulse', 'ズーム', '⦿'], ['shake', 'ゆれ', '〰'], ['flash', 'フラッシュ', '✷'], ['glitch', 'グリッチ', '▚'], ['rgb', '色ずれ', '◫'], ['blur', 'ぼかし', '◌'], ['vhs', 'ビデオ風', '▤'], ['leak', '光もれ', '☼'], ['sparkle', 'キラキラ', '✦'], ['mono', '白黒', '◐'], ['heart', 'ハート', '♡'], ['snow', '雪', '❄']];
+const FXN = Object.fromEntries(FXS.map(f => [f[0], f[1]]));
+const TPL = [
+  ['pop', 'ポップ', { font: 'Mochiy Pop One', color: '#ffffff', st: 'outline', bg: '#ff5a7a', an: 'pop' }],
+  ['simple', 'シンプル', { font: 'Zen Maru Gothic', color: '#ffffff', st: 'shadow', an: 'fade' }],
+  ['sub', '字幕', { font: 'Zen Maru Gothic', color: '#ffffff', st: 'box', bg: '#17161b', an: 'fade', y: 0.86, size: 0.055 }],
+  ['neon', 'ネオン', { font: 'Dela Gothic One', color: '#4ac7ff', st: 'neon', an: 'fade' }],
+  ['hand', '手書き', { font: 'Yomogi', color: '#17161b', st: 'box', bg: '#ffffff', an: 'up' }],
+  ['bold', 'ふとじ帯', { font: 'Dela Gothic One', color: '#17161b', st: 'box', bg: '#ffe14a', an: 'slide' }],
+  ['elegant', 'エレガント', { font: 'Zen Old Mincho', color: '#ffffff', st: 'shadow', an: 'fade' }],
+  ['type', 'タイプ', { font: 'Klee One', color: '#ffffff', st: 'outline', bg: '#17161b', an: 'type' }],
+  ['cute', 'かわいい', { font: 'Mochiy Pop One', color: '#ff9ad5', st: 'outline', bg: '#ffffff', an: 'pop' }],
+  ['eng', 'English', { font: 'Pacifico', color: '#ffffff', st: 'shadow', an: 'up' }],
+];
 
 /* ---------- 作品 ---------- */
 let P = null;   // いまの作品
@@ -73,13 +87,13 @@ const clipDur = c => c.k === 'v' ? Math.max(0.1, (c.out - c.in) / c.speed) : c.d
 const segs = () => { let s = 0; return P.clips.map((c, i) => { const d = clipDur(c), o = { c, i, s, e: s + d }; s += d; return o; }); };
 const total = () => { const sg = segs(); const ce = sg.length ? sg[sg.length - 1].e : 0; return ce || Math.max(0, ...P.texts.map(t => t.s + t.d)); };
 const segAt = t => { const sg = segs(); if (!sg.length) return null; for (const g of sg) if (t < g.e) return g; return sg[sg.length - 1]; };
-const findSel = () => { const s = S.sel; if (!s || !P) return null; const arr = s.k === 'c' ? P.clips : s.k === 't' ? P.texts : P.auds; return arr.find(x => x.id === s.id) || null; };
+const findSel = () => { const s = S.sel; if (!s || !P) return null; const arr = s.k === 'c' ? P.clips : s.k === 't' ? P.texts : s.k === 'f' ? P.fxs : P.auds; return arr.find(x => x.id === s.id) || null; };
 const newClip = o => ({ id: uid(), k: 'v', b: null, in: 0, out: 0, src: 0, speed: 1, vol: 1, dur: 3, fit: 'cover', bg: 'blur', filter: 'none', adj: {}, mo: 'none', tr: 'none', rot: 0, flip: false, th: [], tw: 1, aw: 16, ah: 9, color: '#17161b', ...o });
 
 /* 元にもどす */
 const commit = () => { S.hist = S.hist.slice(0, S.hi + 1); S.hist.push(JSON.stringify(P)); if (S.hist.length > 50) S.hist.shift(); S.hi = S.hist.length - 1; updUndo(); saveSoon(); };
 const updUndo = () => { $('#undo').disabled = S.hi <= 0; $('#redo').disabled = S.hi >= S.hist.length - 1; };
-const restore = async j => { pause(); P = JSON.parse(j); await ensureMedia(); if (!findSel()) S.sel = null; refresh(); saveSoon(); };
+const restore = async j => { pause(); P = JSON.parse(j); P.fxs = P.fxs || []; await ensureMedia(); if (!findSel()) S.sel = null; refresh(); saveSoon(); };
 $('#undo').onclick = () => { if (S.hi > 0) { S.hi--; restore(S.hist[S.hi]); updUndo(); } };
 $('#redo').onclick = () => { if (S.hi < S.hist.length - 1) { S.hi++; restore(S.hist[S.hi]); updUndo(); } };
 
@@ -248,8 +262,8 @@ const drawText = (ctx, T, t, W, H) => {
   const full = String(T.text || ' ').split('\n'), lines = str.split('\n'), lh = px * 1.25;
   const ws = full.map(l => ctx.measureText(l || ' ').width), bw = Math.max(...ws, px * 0.5), bh = lh * full.length;
   const cx = T.x * W, cy = T.y * H;
-  TBOX.set(T.id, { x: cx - bw / 2 - px * 0.3, y: cy - bh / 2 - px * 0.2, w: bw + px * 0.6, h: bh + px * 0.4 });
-  ctx.translate(cx + dx, cy + dy); ctx.scale(sc, sc);
+  TBOX.set(T.id, { x: cx - bw / 2 - px * 0.3, y: cy - bh / 2 - px * 0.2, w: bw + px * 0.6, h: bh + px * 0.4, cx, cy, rot: T.rot || 0 });
+  ctx.translate(cx + dx, cy + dy); ctx.rotate((T.rot || 0) * Math.PI / 180); ctx.scale(sc, sc);
   if (T.st === 'box') { const pd = px * 0.35; ctx.fillStyle = T.bg || 'rgba(0,0,0,.6)'; const r = Math.min(px * 0.4, 18); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-bw / 2 - pd, -bh / 2 - pd * 0.6, bw + pd * 2, bh + pd * 1.2, r) : ctx.rect(-bw / 2 - pd, -bh / 2 - pd * 0.6, bw + pd * 2, bh + pd * 1.2); ctx.fill(); }
   lines.forEach((l, i) => {
     const y = -bh / 2 + lh * (i + 0.5);
@@ -259,6 +273,62 @@ const drawText = (ctx, T, t, W, H) => {
     ctx.fillStyle = T.color; ctx.fillText(l, 0, y); ctx.shadowColor = 'transparent';
   });
   ctx.restore();
+};
+
+/* エフェクト(時間で区切って、画面全体にかける) */
+const tmp2 = mk(2, 2), t2 = tmp2.getContext('2d'), small = mk(2, 2), sctx = small.getContext('2d');
+const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const rgbSplit = (W, H, dx) => {   // tmp にある絵を、赤・緑・青にずらして out へ
+  if (tmp2.width !== W || tmp2.height !== H) { tmp2.width = W; tmp2.height = H; }
+  octx.save(); octx.fillStyle = '#000'; octx.fillRect(0, 0, W, H); octx.globalCompositeOperation = 'lighter';
+  for (const [col, o] of [['#f00', -dx], ['#0f0', 0], ['#00f', dx]]) { t2.globalCompositeOperation = 'source-over'; t2.drawImage(tmp, 0, 0); t2.globalCompositeOperation = 'multiply'; t2.fillStyle = col; t2.fillRect(0, 0, W, H); octx.drawImage(tmp2, o, 0); }
+  octx.restore();
+};
+const star = (ctx, x, y, r) => { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * 0.22 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); };
+const heart = (ctx, x, y, r) => { ctx.beginPath(); ctx.moveTo(x, y + r * 0.35); ctx.bezierCurveTo(x - r * 1.2, y - r * 0.5, x - r * 0.4, y - r * 1.2, x, y - r * 0.45); ctx.bezierCurveTo(x + r * 0.4, y - r * 1.2, x + r * 1.2, y - r * 0.5, x, y + r * 0.35); ctx.fill(); };
+const applyFx = (t, W, H) => {
+  for (const f of P.fxs) {
+    if (t < f.s || t >= f.s + f.d) continue;
+    const lt = t - f.s, rem = f.s + f.d - t, env = Math.min(1, lt / 0.15, rem / 0.15), k = (f.amt ?? 0.7) * env;
+    if (k <= 0.001) continue;
+    tctx.drawImage(out, 0, 0);   // いまの絵をとっておく
+    if (f.k === 'pulse') { const ph = (lt % 0.5) / 0.5, z = 1 + 0.1 * k * (1 - ph) * (1 - ph); octx.drawImage(tmp, -(z - 1) * W / 2, -(z - 1) * H / 2, W * z, H * z); }
+    else if (f.k === 'shake') { const z = 1 + 0.06 * k, dx = (Math.sin(lt * 37) + Math.sin(lt * 23)) * W * 0.018 * k, dy = (Math.cos(lt * 31) + Math.sin(lt * 19)) * H * 0.012 * k; octx.drawImage(tmp, -(z - 1) * W / 2 + dx, -(z - 1) * H / 2 + dy, W * z, H * z); }
+    else if (f.k === 'flash') { const ph = (lt % 0.6) / 0.6; octx.save(); octx.globalAlpha = k * Math.pow(1 - ph, 2); octx.fillStyle = '#fff'; octx.fillRect(0, 0, W, H); octx.restore(); }
+    else if (f.k === 'rgb') rgbSplit(W, H, W * 0.014 * k);
+    else if (f.k === 'glitch') {
+      const sd = Math.floor(lt * 12); if (rnd(sd) < 0.35) continue;
+      rgbSplit(W, H, W * 0.02 * k * rnd(sd + 1)); tctx.drawImage(out, 0, 0);
+      for (let i = 0; i < 7; i++) { const y = rnd(sd * 7 + i) * H, h = H * (0.01 + rnd(sd * 3 + i) * 0.07), dx = (rnd(sd * 5 + i) - 0.5) * W * 0.18 * k; octx.drawImage(tmp, 0, y, W, h, dx, y, W, h); }
+    }
+    else if (f.k === 'blur') { const sw = Math.max(8, W / 14), sh = Math.max(8, H / 14); if (small.width !== Math.round(sw)) { small.width = sw; small.height = sh; } sctx.drawImage(tmp, 0, 0, small.width, small.height); octx.save(); octx.globalAlpha = Math.min(1, k * 1.2); octx.imageSmoothingQuality = 'high'; octx.drawImage(small, 0, 0, W, H); octx.restore(); }
+    else if (f.k === 'vhs') {
+      rgbSplit(W, H, W * 0.006 * k);
+      octx.save(); octx.globalAlpha = 0.18 * k; octx.fillStyle = '#000'; for (let y = 0; y < H; y += 4) octx.fillRect(0, y, W, 2);
+      const by = ((lt * 0.35) % 1.2 - 0.1) * H; octx.globalAlpha = 0.22 * k; octx.fillStyle = '#fff'; for (let i = 0; i < 40; i++) octx.fillRect(rnd(Math.floor(lt * 30) + i) * W, by + rnd(i + 9) * H * 0.04, W * 0.05 * rnd(i + 3), 2);
+      octx.globalAlpha = 0.85 * env; octx.fillStyle = '#fff'; octx.shadowColor = '#000'; octx.shadowBlur = 4; const fs = Math.round(W * 0.045); octx.font = `${fs}px "Courier New", monospace`; octx.textBaseline = 'top';
+      if (Math.floor(lt * 1.6) % 2 === 0) octx.fillText('▶ PLAY', W * 0.06, H * 0.05);
+      const d = new Date(P.created || Date.now()); octx.textAlign = 'right'; octx.fillText(`${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`, W * 0.94, H * 0.92);
+      octx.restore();
+    }
+    else if (f.k === 'leak') {
+      octx.save(); octx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 2; i++) { const x = W * (0.5 + 0.6 * Math.sin(lt * 0.7 + i * 2.5)), y = H * (0.3 + 0.5 * Math.cos(lt * 0.5 + i * 1.7)), r = Math.max(W, H) * 0.6, g = octx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, i ? `rgba(255,90,140,${0.55 * k})` : `rgba(255,170,60,${0.6 * k})`); g.addColorStop(1, 'rgba(0,0,0,0)'); octx.fillStyle = g; octx.fillRect(0, 0, W, H); }
+      octx.restore();
+    }
+    else if (f.k === 'sparkle' || f.k === 'heart' || f.k === 'snow') {
+      octx.save(); if (f.k === 'sparkle') octx.globalCompositeOperation = 'lighter';
+      const n = f.k === 'snow' ? 70 : 26;
+      for (let i = 0; i < n; i++) {
+        const sz = (f.k === 'snow' ? 0.006 : 0.02) * Math.min(W, H) * (0.6 + rnd(i * 3) * 1.4);
+        if (f.k === 'sparkle') { const a = Math.max(0, Math.sin(lt * 5 + i * 1.7)); octx.globalAlpha = a * k; octx.fillStyle = i % 3 ? '#fff6c8' : '#ffffff'; star(octx, rnd(i) * W, rnd(i + 50) * H, sz * (0.6 + a * 0.6)); }
+        else if (f.k === 'heart') { const sp = 0.12 + rnd(i + 7) * 0.12, y = H * (1.1 - ((lt * sp + rnd(i + 5)) % 1.2)), x = rnd(i) * W + Math.sin(lt * 2 + i) * W * 0.03; octx.globalAlpha = 0.85 * k; octx.fillStyle = ['#ff5a7a', '#ff9ad5', '#ffffff'][i % 3]; heart(octx, x, y, sz * 1.4); }
+        else { const sp = 0.08 + rnd(i + 7) * 0.1, y = H * (((lt * sp + rnd(i + 5)) % 1.1) - 0.05), x = rnd(i) * W + Math.sin(lt + i) * W * 0.03; octx.globalAlpha = 0.9 * k; octx.fillStyle = '#fff'; octx.beginPath(); octx.arc(x, y, sz, 0, 7); octx.fill(); }
+      }
+      octx.restore();
+    }
+    else if (f.k === 'mono') { octx.save(); octx.globalCompositeOperation = 'saturation'; octx.globalAlpha = k; octx.fillStyle = '#808080'; octx.fillRect(0, 0, W, H); octx.restore(); }
+  }
 };
 
 /* 1コマを描く */
@@ -285,6 +355,7 @@ const render = t => {
     if (prev && (c.tr === 'fade' || c.tr === 'white') && lt < td / 2) ov(c.tr === 'fade' ? '#000' : '#fff', 1 - lt / (td / 2));
     if (next && (next.c.tr === 'fade' || next.c.tr === 'white')) { const tdn = Math.min(TD, (next.e - next.s) / 2, (g.e - g.s) / 2), r = g.e - t; if (r < tdn / 2) ov(next.c.tr === 'fade' ? '#000' : '#fff', 1 - r / (tdn / 2)); }
   }
+  applyFx(t, W, H);
   TBOX.clear();
   for (const T of P.texts) if (t >= T.s && t < T.s + T.d) drawText(octx, T, t, W, H);
   if (!E.exp) placeTBox();
@@ -397,6 +468,8 @@ const drawTL = () => {
     return `<div class="clip ${c.k === 'c' ? 'color' : ''} ${sel.k === 'c' && sel.id === c.id ? 'on' : ''}" data-c="${c.id}" style="left:${x}px;width:${w}px;${bg}">${inner}<span class="cd">${(g.e - g.s).toFixed(1)}s</span>${c.speed !== 1 && c.k === 'v' ? `<span class="sp">${c.speed}x</span>` : ''}${sel.k === 'c' && sel.id === c.id ? HD : ''}</div>`
       + (g.i > 0 ? `<button class="tr ${c.tr !== 'none' ? 'has' : ''}" data-tr="${c.id}" style="left:${x - 1}px">${c.tr !== 'none' ? '⧓' : '+'}</button>` : '');
   }).join('') + `<span class="lab">映像</span>`;
+  $('#frow').style.left = pd + 'px';
+  $('#frow').innerHTML = P.fxs.map(f => `<div class="bar ${sel.k === 'f' && sel.id === f.id ? 'on' : ''}" data-fx="${f.id}" style="left:${f.s * pps}px;width:${Math.max(8, f.d * pps - 2)}px">✨ ${FXN[f.k] || ''}${sel.k === 'f' && sel.id === f.id ? HD : ''}</div>`).join('') + `<span class="lab">効果</span>`;
   $('#trow').innerHTML = P.texts.map(T => `<div class="bar ${sel.k === 't' && sel.id === T.id ? 'on' : ''}" data-t="${T.id}" style="left:${T.s * pps}px;width:${Math.max(8, T.d * pps - 2)}px">Aa ${esc((T.text || '').replace(/\n/g, ' '))}${sel.k === 't' && sel.id === T.id ? HD : ''}</div>`).join('') + `<span class="lab">文字</span>`;
   $('#arow').innerHTML = P.auds.map(a => `<div class="bar ${a.rec ? 'rec' : ''} ${sel.k === 'a' && sel.id === a.id ? 'on' : ''}" data-au="${a.id}" style="left:${a.s * pps}px;width:${Math.max(8, a.d * pps - 2)}px">${a.rec ? '🎙' : '♪'} ${esc(a.name || '')}${sel.k === 'a' && sel.id === a.id ? HD : ''}</div>`).join('') + `<span class="lab">音</span>`;
   follow();
@@ -404,8 +477,8 @@ const drawTL = () => {
 tlIn.addEventListener('click', e => {
   if (tdrag || noClick) return;
   const tr = e.target.closest('[data-tr]'); if (tr) { S.sel = { k: 'c', id: tr.dataset.tr }; refresh(); return transSheet(); }
-  const c = e.target.closest('[data-c]'), t = e.target.closest('[data-t]'), a = e.target.closest('[data-au]');
-  const ns = c ? { k: 'c', id: c.dataset.c } : t ? { k: 't', id: t.dataset.t } : a ? { k: 'a', id: a.dataset.au } : null;
+  const c = e.target.closest('[data-c]'), t = e.target.closest('[data-t]'), a = e.target.closest('[data-au]'), fx = e.target.closest('[data-fx]');
+  const ns = c ? { k: 'c', id: c.dataset.c } : t ? { k: 't', id: t.dataset.t } : a ? { k: 'a', id: a.dataset.au } : fx ? { k: 'f', id: fx.dataset.fx } : null;
   S.sel = ns && !(S.sel && S.sel.id === ns.id) ? ns : null;
   if (S.sel && !localStorage.getItem('ma-hd')) { hint(S.sel.k === 'c' ? '黄色の端を指で動かすと、長さを変えられます' : '黄色の端で長さ、まん中をつかむと位置を動かせます'); try { localStorage.setItem('ma-hd', '1'); } catch { } }
   if (S.sel && S.sel.k === 't') { const T = findSel(); if (E.t < T.s || E.t >= T.s + T.d) { seek(T.s + Math.min(0.5, T.d / 2)); follow(); } }
@@ -420,9 +493,9 @@ const layoutTL = () => {   // 作り直さずに、位置と幅だけ直す(指�
     const el = vr.querySelector(`[data-c="${g.c.id}"]`); if (el) { el.style.left = g.s * pps + 'px'; el.style.width = Math.max(6, (g.e - g.s) * pps - 2) + 'px'; el.querySelector('.cd').textContent = (g.e - g.s).toFixed(1) + 's'; }
     const tr = vr.querySelector(`[data-tr="${g.c.id}"]`); if (tr) tr.style.left = g.s * pps - 1 + 'px';
   }
-  for (const [arr, row, key] of [[P.texts, '#trow', 't'], [P.auds, '#arow', 'au']]) for (const o of arr) { const el = $(row).querySelector(`[data-${key}="${o.id}"]`); if (el) { el.style.left = o.s * pps + 'px'; el.style.width = Math.max(8, o.d * pps - 2) + 'px'; } }
+  for (const [arr, row, key] of [[P.texts, '#trow', 't'], [P.auds, '#arow', 'au'], [P.fxs, '#frow', 'fx']]) for (const o of arr) { const el = $(row).querySelector(`[data-${key}="${o.id}"]`); if (el) { el.style.left = o.s * pps + 'px'; el.style.width = Math.max(8, o.d * pps - 2) + 'px'; } }
 };
-const snapPts = self => { const p = [0, tdrag.t0]; for (const g of segs()) p.push(g.s, g.e); for (const o of [...P.texts, ...P.auds]) if (o !== self) p.push(o.s, o.s + o.d); return p; };
+const snapPts = self => { const p = [0, tdrag.t0]; for (const g of segs()) p.push(g.s, g.e); for (const o of [...P.texts, ...P.auds, ...P.fxs]) if (o !== self) p.push(o.s, o.s + o.d); return p; };
 const snap = (t, pts) => { const th = 9 / S.pps; let best = t, bd = th; for (const q of pts) { const d = Math.abs(q - t); if (d < bd) { bd = d; best = q; } } return best; };
 tlIn.addEventListener('pointerdown', e => {
   const h = e.target.closest('.hd'), bar = e.target.closest('.bar.on');
@@ -465,14 +538,15 @@ document.querySelectorAll('.zoom button').forEach(b => b.onclick = () => { S.pps
 const TB = (k, icon, n, cls = '') => `<button class="tb ${cls}" data-k="${k}"><b>${icon}</b>${n}</button>`;
 const drawTools = () => {
   const x = findSel(); let h = '';
-  if (!x) h = TB('add', '＋', '追加') + TB('text', 'Aa', '文字') + TB('music', '♪', '音楽') + TB('bgm', '✦', 'おまかせ曲') + TB('rec', '🎙', '録音') + TB('card', '▭', '色の画面') + TB('allf', '◐', '全体の色') + TB('mute', P && P.mute ? '🔇' : '🔊', '元の音');
+  if (!x) h = TB('add', '＋', '追加') + TB('text', 'Aa', '文字') + TB('fx', '✨', 'エフェクト') + TB('music', '♪', '音楽') + TB('bgm', '✦', 'おまかせ曲') + TB('rec', '🎙', '録音') + TB('card', '▭', '色の画面') + TB('allf', '◐', '全体の色') + TB('mute', P && P.mute ? '🔇' : '🔊', '元の音');
   else if (S.sel.k === 'c') {
     h = TB('close', '✕', 'とじる', 'close') + TB('split', '✂', '分割') + TB('trim', '⇤⇥', x.k === 'v' ? 'カット' : '長さ');
     if (x.k === 'v') h += TB('speed', '⏩', '速さ') + TB('vol', '🔊', '音量');
     if (x.k !== 'c') h += TB('filter', '◐', 'フィルター') + TB('adj', '☀', '調整') + TB('motion', '⤢', '動き') + TB('view', '▣', '表示');
     else h += TB('color', '🎨', '色') + TB('cardtext', 'Aa', '文字をのせる');
     h += TB('trans', '⧓', '切りかえ') + TB('left', '←', '前へ') + TB('right', '→', '後ろへ') + TB('dup', '⧉', '複製') + TB('del', '🗑', '削除', 'danger');
-  } else if (S.sel.k === 't') h = TB('close', '✕', 'とじる', 'close') + TB('tedit', '✎', '編集') + TB('tfont', 'あ', '字体') + TB('tstyle', '🎨', '色・飾り') + TB('tanim', '✧', '動き') + TB('ttime', '⏱', '時間') + TB('tdup', '⧉', '複製') + TB('tdel', '🗑', '削除', 'danger');
+  } else if (S.sel.k === 't') h = TB('close', '✕', 'とじる', 'close') + TB('tedit', '✎', '編集') + TB('ttpl', '★', 'テンプレ') + TB('tfont', 'あ', '字体') + TB('tstyle', '🎨', '色・飾り') + TB('tanim', '✧', '動き') + TB('ttime', '⏱', '時間') + TB('tdup', '⧉', '複製') + TB('tdel', '🗑', '削除', 'danger');
+  else if (S.sel.k === 'f') h = TB('close', '✕', 'とじる', 'close') + TB('ftype', '✨', '種類') + TB('famt', '◑', '強さ') + TB('ftime', '⏱', '時間') + TB('fplay', '▶', '見てみる') + TB('fdup', '⧉', '複製') + TB('fdel', '🗑', '削除', 'danger');
   else h = TB('close', '✕', 'とじる', 'close') + TB('avol', '🔊', '音量') + TB('afade', '◢', 'フェード') + TB('atime', '⏱', '位置・長さ') + TB('asplit', '✂', '分割') + TB('adel', '🗑', '削除', 'danger');
   $('#tools').innerHTML = h;
 };
@@ -507,6 +581,14 @@ const TOOLS = {
   tedit: T => textEdit(T), tfont: T => fontSheet(T), tstyle: T => tstyleSheet(T),
   tanim: T => openSheet(`<div class="sh">出かたの動き</div>${chips('a', TANIMS, T.an)}`, { a: v => { T.an = v; commit(); seek(T.s); play(); setTimeout(() => { if (E.t > T.s + 1.2) pause(); }, 1300); TOOLS.tanim(T); } }, { low: true }),
   ttime: T => timeSheet(T, 't'),
+  ttpl: T => tplSheet(T),
+  fx: () => fxSheet(null),
+  ftype: f => fxSheet(f),
+  famt: f => openSheet(`<div class="sh">強さ</div>${slider('a', FXN[f.k], Math.round((f.amt ?? 0.7) * 100), 10, 100, 1, '%')}`, { a: v => { f.amt = v / 100; E.dirty = true; }, aEnd: () => { commit(); previewRange(f.s, f.d); } }, { low: true }),
+  ftime: f => timeSheet(f, 'f'),
+  fplay: f => previewRange(f.s, f.d),
+  fdup: f => { const n = { ...f, id: uid(), s: Math.min(f.s + f.d, Math.max(0, total() - 0.3)) }; P.fxs.push(n); S.sel = { k: 'f', id: n.id }; commit(); refresh(); },
+  fdel: f => { P.fxs = P.fxs.filter(x => x !== f); S.sel = null; commit(); refresh(); },
   tdup: T => { const n = { ...T, id: uid(), s: Math.min(T.s + T.d, Math.max(0, total() - 0.5)) }; P.texts.push(n); S.sel = { k: 't', id: n.id }; commit(); refresh(); },
   tdel: T => { P.texts = P.texts.filter(x => x !== T); S.sel = null; commit(); refresh(); },
   avol: a => openSheet(`<div class="sh">音量</div>${slider('v', a.rec ? '声' : '曲', Math.round(a.vol * 100), 0, 200, 1, '%')}<p class="note">動画の元の音の大きさは、動画をえらんで「音量」で変えられます。</p>`, { v: v => { a.vol = v / 100; }, vEnd: () => commit() }, { low: true }),
@@ -591,18 +673,40 @@ const transSheet = (c = findSel()) => {
   }, { low: true });
 };
 
+/* その部分だけ再生して見せる */
+let pvT = 0;
+const previewRange = (s, d) => { clearTimeout(pvT); seek(Math.max(0, s - 0.2)); follow(); play(); const end = s + d + 0.1; const chk = () => { if (!E.playing) return; if (E.t >= end) pause(); else pvT = setTimeout(chk, 50); }; pvT = setTimeout(chk, 50); };
+const fxSheet = f => {
+  if (total() <= 0) return toast('まず動画か写真を入れてください');
+  openSheet(`<div class="sh">${f ? 'エフェクトの種類' : 'エフェクトを入れる'}</div><div class="fxg">${FXS.map(([k, n, ic]) => `<button data-a="k" data-v="${k}" class="${f && f.k === k ? 'on' : ''}"><b>${ic}</b>${n}</button>`).join('')}</div><p class="note">${f ? 'えらぶと、その部分を再生して見せます。' : '白い線の所から2秒入ります。タイムラインの「効果」の段で、黄色の端を動かして長さを変えられます。'}</p>`, {
+    k: v => {
+      if (f) { f.k = v; } else { const T = total(), s0 = clamp(E.t, 0, Math.max(0, T - 0.5)); f = { id: uid(), k: v, s: s0, d: Math.min(2, Math.max(0.5, T - s0)), amt: 0.7 }; P.fxs.push(f); }
+      S.sel = { k: 'f', id: f.id }; commit(); refresh(); sheetIn.querySelectorAll('.fxg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); previewRange(f.s, f.d);
+    },
+  }, { low: true });
+};
+const tplPreview = (cv, T) => { const ctx = cv.getContext('2d'), W = cv.width, H = cv.height; ctx.fillStyle = '#4a5568'; ctx.fillRect(0, 0, W, H); const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#6b7a99'); g.addColorStop(1, '#3b3a48'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); drawText(ctx, { ...T, id: 'pv', x: 0.5, y: 0.5, s: 0, d: 99, an: 'none', size: 0.16, rot: 0 }, 5, W, H); TBOX.delete('pv'); };
+const tplGrid = (txt, cur) => `<div class="tpg">${TPL.map(([k, n]) => `<button data-a="tp" data-v="${k}" class="${k === cur ? 'on' : ''}"><canvas data-tp="${k}" width="240" height="120"></canvas>${n}</button>`).join('')}</div>`;
+const drawTpls = txt => { sheetIn.querySelectorAll('canvas[data-tp]').forEach(cv => { const p = TPL.find(x => x[0] === cv.dataset.tp)[2]; const T = { text: txt || 'あいう Abc', color: '#fff', bg: '#17161b', st: 'plain', ...p }; document.fonts.load(fontOf(T, 30)).then(() => tplPreview(cv, T)); tplPreview(cv, T); }); };
+const applyTpl = (T, k) => { const p = TPL.find(x => x[0] === k)[2]; Object.assign(T, { st: 'plain', bg: '#17161b', ...p }); T.tpl = k; };
+const tplSheet = T => { openSheet(`<div class="sh">テンプレート</div>${tplGrid(T.text, T.tpl)}`, { tp: v => { applyTpl(T, v); commit(); E.dirty = true; sheetIn.querySelectorAll('.tpg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); seek(T.s + 0.01); previewRange(T.s, Math.min(T.d, 1.5)); } }, { low: true }); drawTpls(T.text.split('\n')[0]); };
+
 /* 文字 */
 const textNew = (s = E.t, d) => {
   const T0 = total();
-  openSheet(`<div class="sh">文字を入れる</div><textarea class="tx" id="txIn" placeholder="ここに文字"></textarea><button class="btn" data-a="ok">入れる</button>`, {
+  let tp = 'pop';
+  openSheet(`<div class="sh">文字を入れる</div><textarea class="tx" id="txIn" placeholder="ここに文字"></textarea><p class="note">見た目をえらぶ(あとで変えられます)</p>${tplGrid('', tp)}<button class="btn" data-a="ok">入れる</button>`, {
+    tp: v => { tp = v; sheetIn.querySelectorAll('.tpg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); },
     ok: () => {
       const v = $('#txIn').value.trim(); if (!v) return toast('文字を入れてください');
       const T = { id: uid(), text: v, s: clamp(s, 0, Math.max(0, T0 - 0.3)), d: d || Math.min(3, Math.max(1, T0 - s)) || 3, x: 0.5, y: P.texts.length % 2 ? 0.78 : 0.5, size: v.length > 12 ? 0.065 : 0.09, color: '#ffffff', bg: '#17161b', font: 'Zen Maru Gothic', st: 'outline', an: 'pop' };
       if (!T0) T.s = 0;
+      applyTpl(T, tp);
       P.texts.push(T); S.sel = { k: 't', id: T.id }; closeSheet(); commit(); refresh(); seek(T.s + 0.5); follow();
-      hint('指で動かせます。右下の丸で大きさを変えられます');
+      hint('指で動かせます。2本指で大きさと向き、ダブルタップで文字を直せます');
     },
   });
+  drawTpls(''); $('#txIn').oninput = e => drawTpls(e.target.value.split('\n')[0]);
   setTimeout(() => $('#txIn') && $('#txIn').focus(), 250);
 };
 const textEdit = T => { openSheet(`<div class="sh">文字を直す</div><textarea class="tx" id="txIn">${esc(T.text)}</textarea><button class="btn" data-a="ok">できた</button>`, { ok: () => { closeSheet(); } }, { onClose: () => { commit(); refresh(); } }); $('#txIn').oninput = e => { T.text = e.target.value; E.dirty = true; }; };
@@ -616,12 +720,12 @@ const tstyleSheet = T => openSheet(`<div class="sh">色・飾り</div>
 }, { low: true });
 const timeSheet = (o, kind) => {
   const T = total(), mx = kind === 'a' ? Math.max(o.d, (o.src || 600) - o.off) : Math.max(T, o.s + o.d);
-  openSheet(`<div class="sh">${kind === 'a' ? '位置・長さ' : '出る時間'}</div>
+  openSheet(`<div class="sh">${kind === 'a' ? '位置・長さ' : kind === 'f' ? 'かける時間' : '出る時間'}</div>
     <div class="chips"><button data-a="st">はじまりを白い線の所に</button><button data-a="en">おわりを白い線の所に</button></div>
     ${slider('s', 'はじまり', o.s, 0, Math.max(T, o.s), 0.1, 't')}${slider('d', '長さ', o.d, 0.3, Math.max(0.3, mx), 0.1, 's')}
     ${kind === 'a' && !o.rec ? slider('o', '曲のどこから', o.off, 0, Math.max(0, (o.src || 0) - 1), 0.5, 't') : ''}
-    ${kind === 't' ? '<button class="btn sub" data-a="full">最初から最後まで出す</button>' : ''}`, {
-    st: () => { const e = o.s + o.d; o.s = E.t; if (kind === 't') o.d = Math.max(0.3, e - o.s); commit(); refresh(); timeSheet(o, kind); },
+    ${kind !== 'a' ? `<button class="btn sub" data-a="full">最初から最後まで${kind === 'f' ? 'かける' : '出す'}</button>` : ''}`, {
+    st: () => { const e = o.s + o.d; o.s = E.t; if (kind !== 'a') o.d = Math.max(0.3, e - o.s); commit(); refresh(); timeSheet(o, kind); },
     en: () => { if (E.t - o.s < 0.3) return toast('はじまりより後ろに白い線を合わせてください'); o.d = E.t - o.s; commit(); refresh(); timeSheet(o, kind); },
     s: v => { o.s = +v; drawTL(); }, d: v => { o.d = +v; drawTL(); }, o: v => { o.off = +v; },
     sEnd: () => commit(), dEnd: () => commit(), oEnd: () => commit(),
@@ -635,23 +739,46 @@ const c2s = () => { const r = out.getBoundingClientRect(), sr = $('#stage').getB
 const placeTBox = () => {
   const T = S.sel && S.sel.k === 't' ? findSel() : null, b = T && TBOX.get(T.id);
   if (!b || E.playing) { tbox.style.display = 'none'; return; }
-  const m = c2s(); Object.assign(tbox.style, { display: 'block', left: m.ox + b.x * m.k + 'px', top: m.oy + b.y * m.k + 'px', width: b.w * m.k + 'px', height: b.h * m.k + 'px' });
+  const m = c2s(); Object.assign(tbox.style, { display: 'block', left: m.ox + b.x * m.k + 'px', top: m.oy + b.y * m.k + 'px', width: b.w * m.k + 'px', height: b.h * m.k + 'px', transform: `rotate(${b.rot}deg)` });
 };
-let drag = null;
+const guides = (v, h) => { const m = c2s(); const gv = $('#gv'), gh = $('#gh'); Object.assign(gv.style, { display: v ? 'block' : 'none', left: m.ox + out.width * m.k / 2 + 'px', top: m.oy + 'px', height: out.height * m.k + 'px' }); Object.assign(gh.style, { display: h ? 'block' : 'none', top: m.oy + out.height * m.k / 2 + 'px', left: m.ox + 'px', width: out.width * m.k + 'px' }); };
+const inBox = (b, x, y) => { const a = -b.rot * Math.PI / 180, dx = x - b.cx, dy = y - b.cy, lx = dx * Math.cos(a) - dy * Math.sin(a) + b.cx, ly = dx * Math.sin(a) + dy * Math.cos(a) + b.cy; return lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h; };
+const PTR = new Map(); let drag = null, lastTap = { id: null, t: 0 };
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), angOf = (a, b) => Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+const snapRot = r => { r = ((r % 360) + 540) % 360 - 180; for (const q of [-180, -90, 0, 90, 180]) if (Math.abs(r - q) < 4) return q; return r; };
+const boxCenter = () => { const r = tbox.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 $('#stage').addEventListener('pointerdown', e => {
   if (!P || E.playing) return;
+  PTR.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const sel = S.sel && S.sel.k === 't' ? findSel() : null;
+  if (PTR.size === 2 && sel) { const [a, b] = [...PTR.values()]; drag = { T: sel, mode: 'pinch', d0: dist(a, b), a0: angOf(a, b), s0: sel.size, r0: sel.rot || 0 }; e.preventDefault(); return; }
+  if (e.target === tbox.querySelector('i')) { const c = boxCenter(); drag = { T: sel, mode: 'size', c, d0: Math.max(10, dist(c, { x: e.clientX, y: e.clientY })), s0: sel.size }; e.preventDefault(); return; }
+  if (e.target === tbox.querySelector('b')) { const c = boxCenter(); drag = { T: sel, mode: 'rot', c, a0: angOf(c, { x: e.clientX, y: e.clientY }), r0: sel.rot || 0 }; e.preventDefault(); return; }
   const m = c2s(), x = (e.clientX - m.r.left) / m.k, y = (e.clientY - m.r.top) / m.k;
-  if (e.target === tbox.firstElementChild) { const T = findSel(); drag = { T, mode: 'size', y0: e.clientY, x0: e.clientX, s0: T.size }; e.preventDefault(); return; }
-  let hit = null; for (const T of [...P.texts].reverse()) { const b = TBOX.get(T.id); if (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { hit = T; break; } }
-  if (hit) { if (!(S.sel && S.sel.id === hit.id)) { S.sel = { k: 't', id: hit.id }; refresh(); } drag = { T: hit, mode: 'move', x0: x, y0: y, tx: hit.x, ty: hit.y, m }; }
+  let hit = null; for (const T of [...P.texts].reverse()) { const b = TBOX.get(T.id); if (b && inBox(b, x, y)) { hit = T; break; } }
+  if (hit) {
+    const now = performance.now();
+    if (lastTap.id === hit.id && now - lastTap.t < 330) { lastTap = { id: null, t: 0 }; drag = null; PTR.clear(); S.sel = { k: 't', id: hit.id }; refresh(); return textEdit(hit); }
+    lastTap = { id: hit.id, t: now };
+    if (!(S.sel && S.sel.id === hit.id)) { S.sel = { k: 't', id: hit.id }; refresh(); }
+    drag = { T: hit, mode: 'move', x0: x, y0: y, tx: hit.x, ty: hit.y, m };
+  } else if (sel && PTR.size === 1) { S.sel = null; refresh(); }
 });
 window.addEventListener('pointermove', e => {
-  if (!drag) return; const T = drag.T;
-  if (drag.mode === 'size') { const d = (e.clientX - drag.x0 + e.clientY - drag.y0) / 300; T.size = clamp(drag.s0 * (1 + d), 0.02, 0.35); }
-  else { const m = drag.m, x = (e.clientX - m.r.left) / m.k, y = (e.clientY - m.r.top) / m.k; T.x = clamp(drag.tx + (x - drag.x0) / out.width, 0, 1); T.y = clamp(drag.ty + (y - drag.y0) / out.height, 0, 1); if (Math.abs(T.x - 0.5) < 0.015) T.x = 0.5; }
+  if (PTR.has(e.pointerId)) PTR.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!drag) return; const T = drag.T; e.preventDefault();
+  if (drag.mode === 'pinch') { if (PTR.size < 2) return; const [a, b] = [...PTR.values()]; T.size = clamp(drag.s0 * dist(a, b) / drag.d0, 0.02, 0.4); T.rot = snapRot(drag.r0 + angOf(a, b) - drag.a0); hint(`${Math.round(T.rot)}°`); }
+  else if (drag.mode === 'size') { T.size = clamp(drag.s0 * dist(drag.c, { x: e.clientX, y: e.clientY }) / drag.d0, 0.02, 0.4); }
+  else if (drag.mode === 'rot') { T.rot = snapRot(drag.r0 + angOf(drag.c, { x: e.clientX, y: e.clientY }) - drag.a0); hint(`${Math.round(T.rot)}°`); }
+  else {
+    const m = drag.m, x = (e.clientX - m.r.left) / m.k, y = (e.clientY - m.r.top) / m.k;
+    T.x = clamp(drag.tx + (x - drag.x0) / out.width, 0, 1); T.y = clamp(drag.ty + (y - drag.y0) / out.height, 0, 1);
+    const sv = Math.abs(T.x - 0.5) < 0.02, sh = Math.abs(T.y - 0.5) < 0.015; if (sv) T.x = 0.5; if (sh) T.y = 0.5; guides(sv, sh);
+  }
   E.dirty = true;
-});
-window.addEventListener('pointerup', () => { if (drag) { drag = null; commit(); } });
+}, { passive: false });
+const endPtr = e => { PTR.delete(e.pointerId); if (drag && (drag.mode !== 'pinch' || PTR.size === 0)) { drag = null; guides(false, false); commit(); } else if (drag && drag.mode === 'pinch' && PTR.size === 1) { /* 1本残ったら何もしない */ } };
+window.addEventListener('pointerup', endPtr); window.addEventListener('pointercancel', endPtr);
 
 /* ---------- 素材を入れる ---------- */
 const probeVideo = (url) => new Promise(ok => {
@@ -841,10 +968,10 @@ const cleanBlobs = async () => {
   const ps = await DB.all('projects'), used = new Set(); ps.forEach(p => { p.clips.forEach(c => c.b && used.add(c.b)); p.auds.forEach(a => used.add(a.b)); });
   const bs = await DB.all('blobs'); for (const b of bs) if (!used.has(b.id)) { await DB.del('blobs', b.id); const u = URLS.get(b.id); if (u) { URL.revokeObjectURL(u); URLS.delete(b.id); } IMGS.delete(b.id); }
 };
-const newProject = (name, ratio = '9:16') => { const [w, h] = RATIOS[ratio]; return { id: uid(), name, ratio, w, h, clips: [], texts: [], auds: [], mute: false, created: Date.now(), updated: Date.now() }; };
+const newProject = (name, ratio = '9:16') => { const [w, h] = RATIOS[ratio]; return { id: uid(), name, ratio, w, h, clips: [], texts: [], auds: [], fxs: [], mute: false, created: Date.now(), updated: Date.now() }; };
 const dname = () => { const d = new Date(); return `${d.getMonth() + 1}月${d.getDate()}日の動画`; };
 const openProject = async p => {
-  P = p; P.auds = P.auds || []; P.texts = P.texts || [];
+  P = p; P.auds = P.auds || []; P.texts = P.texts || []; P.fxs = P.fxs || [];
   busy(true, 'ひらいています…'); await ensureMedia(); busy(false);
   sizeCanvas(P.w, P.h); S.sel = null; S.hist = []; S.hi = -1; commit();
   E.t = 0; E.idx = -1; E.heldId = null; E.baseId = null;

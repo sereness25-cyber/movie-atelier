@@ -1,0 +1,14 @@
+{
+  "name": "ムービーアトリエ",
+  "short_name": "ムービー",
+  "description": "動画を作る・編集する",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17161b",
+  "theme_color": "#17161b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

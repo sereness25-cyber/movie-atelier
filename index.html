@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ムービーアトリエ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#17161b">
+<title>ムービーアトリエ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Yomogi&family=Klee+One:wght@600&family=Mochiy+Pop+One&family=Zen+Old+Mincho:wght@700&family=Dela+Gothic+One&family=Caveat:wght@700&family=Pacifico&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- ホーム -->
+<section id="home" class="view on">
+  <header class="top"><h1>ムービーアトリエ</h1></header>
+  <div class="starts">
+    <button id="newMovie" class="bigbtn">＋ 動画・写真から作る</button>
+    <div class="minis">
+      <button id="newSlide" class="bigbtn sub">写真でスライドショー</button>
+      <button id="newBlank" class="bigbtn sub">文字だけの動画</button>
+    </div>
+  </div>
+  <h2 class="hh">作った動画</h2>
+  <div id="list" class="grid"></div>
+  <p id="empty" class="empty">まだありません。<br>上のボタンから作ってみましょう。</p>
+</section>
+
+<!-- 編集 -->
+<section id="editor" class="view">
+  <div class="etop">
+    <button id="back" class="ib" aria-label="もどる">‹</button>
+    <button id="undo" class="ib" aria-label="元にもどす">↶</button>
+    <button id="redo" class="ib" aria-label="やり直す">↷</button>
+    <span class="sp"></span>
+    <button id="ratioBtn" class="pill">9:16</button>
+    <button id="exportBtn" class="pill strong">書き出す</button>
+  </div>
+  <div id="stage">
+    <canvas id="out"></canvas>
+    <div id="tbox"><i></i></div>
+    <div id="hint"></div>
+  </div>
+  <div class="ctrl">
+    <span id="tnow">0:00.0</span>
+    <button id="play" class="playb" aria-label="再生">▶</button>
+    <span id="ttot">0:00.0</span>
+  </div>
+  <div class="tlw">
+    <div id="tl">
+      <div id="tlIn">
+        <div class="ticks" id="ticks"></div>
+        <div class="row vrow" id="vrow"></div>
+        <div class="row trow" id="trow"></div>
+        <div class="row arow" id="arow"></div>
+      </div>
+    </div>
+    <div id="head"></div>
+    <div class="zoom"><button data-z="-1">−</button><button data-z="1">＋</button></div>
+  </div>
+  <div id="tools"></div>
+</section>
+
+<!-- 書き出し中 -->
+<div id="rec" class="rec">
+  <div class="recIn">
+    <p id="recMsg">書き出しています…</p>
+    <div class="bar"><i id="recBar"></i></div>
+    <p class="note">この画面のまま、少しお待ちください。<br>動画の長さと同じくらい時間がかかります。</p>
+    <button id="recStop" class="bigbtn sub">やめる</button>
+  </div>
+</div>
+
+<div id="shade"></div>
+<div id="sheet" class="sheet"><div class="grip"></div><div id="sheetIn"></div></div>
+<div id="busy"><div><span class="spin"></span><p id="busyMsg"></p></div></div>
+<div id="toast"></div>
+<input id="fileAny" type="file" accept="video/*,image/*" multiple hidden>
+<input id="fileImg" type="file" accept="image/*" multiple hidden>
+<input id="fileAud" type="file" accept="audio/*,video/*" hidden>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -164,3 +164,5 @@ textarea.tx{width:100%;min-height:76px;border-radius:12px;border:1px solid var(-
 .tpg canvas{width:100%;aspect-ratio:2;border-radius:10px}
 .tpg button.on canvas{box-shadow:0 0 0 3px var(--accent)}
 #stage{touch-action:none}
+.gh{margin:12px 0 6px;font-size:13px;color:var(--sub);font-weight:700}
+.fonts button{font-size:15px}

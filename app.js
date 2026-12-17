@@ -57,17 +57,38 @@ const FILTERS = [
 ];
 const FMAP = Object.fromEntries(FILTERS.map(f => [f[0], f[2]]));
 const ADJ = [['bri', '明るさ'], ['con', 'コントラスト'], ['sat', 'あざやかさ'], ['warm', '色温度'], ['vig', '周りを暗く'], ['grain', 'ざらざら']];
-const TRANS = [['none', 'なし'], ['fade', '黒でつなぐ'], ['white', '白でつなぐ'], ['dissolve', '重ねる'], ['slide', 'スライド'], ['wipe', 'ワイプ'], ['zoom', 'ズーム']];
+const TRANS = [['none', 'なし'], ['fade', '黒でつなぐ'], ['white', '白でつなぐ'], ['dissolve', '重ねる'], ['slide', 'スライド'], ['wipe', 'ワイプ'], ['zoom', 'ズーム'], ['pixel', 'ドット']];
 const MOTIONS = [['none', 'なし'], ['in', 'ズームイン'], ['out', 'ズームアウト'], ['left', '左へ'], ['right', '右へ'], ['up', '上へ'], ['shake', 'ゆれる']];
-const FONTS = [['Zen Maru Gothic', 'まるゴシック'], ['Mochiy Pop One', 'ポップ'], ['Dela Gothic One', 'ふとじ'], ['Yomogi', '手書き'], ['Klee One', 'えんぴつ'], ['Zen Old Mincho', '明朝'], ['Caveat', 'Caveat'], ['Pacifico', 'Pacifico']];
-const TSTYLES = [['plain', 'そのまま'], ['outline', 'ふち'], ['box', '帯'], ['shadow', '影'], ['neon', 'ネオン']];
-const TANIMS = [['none', 'なし'], ['fade', 'ふわっと'], ['pop', 'ポン'], ['up', '下から'], ['slide', '横から'], ['type', 'タイプ']];
+const FONTS = [
+  ['Zen Maru Gothic', 'まるゴシック', 'jp'], ['M PLUS Rounded 1c', 'まるふと', 'jp'], ['Kiwi Maru', 'キウイ丸', 'jp'], ['Mochiy Pop One', 'ポップ', 'jp'], ['Potta One', 'ぽったり', 'jp'], ['Dela Gothic One', 'ふとじ', 'jp'],
+  ['RocknRoll One', 'ロックンロール', 'jp'], ['Reggae One', 'レゲエ', 'jp'], ['Rampart One', '立体', 'jp'], ['Train One', 'トレイン', 'jp'], ['Darumadrop One', 'だるま', 'jp'], ['Hachi Maru Pop', 'まるもじ', 'jp'],
+  ['Yomogi', '手書き', 'jp'], ['Yusei Magic', 'マジック', 'jp'], ['Zen Kurenaido', 'えんぴつ細', 'jp'], ['Klee One', 'えんぴつ', 'jp'], ['Stick', 'スティック', 'jp'], ['Kaisei Decol', 'デコール', 'jp'],
+  ['Zen Old Mincho', '明朝', 'jp'], ['Shippori Mincho', 'しっぽり明朝', 'jp'],
+  ['DotGothic16', 'ドット', 'dot'], ['Press Start 2P', 'PRESS START', 'dot'], ['Silkscreen', 'SILKSCREEN', 'dot'], ['VT323', 'VT323', 'dot'], ['Pixelify Sans', 'Pixelify', 'dot'],
+  ['Caveat', 'Caveat', 'en'], ['Pacifico', 'Pacifico', 'en'], ['Dancing Script', 'Dancing', 'en'], ['Lobster', 'Lobster', 'en'], ['Permanent Marker', 'Marker', 'en'], ['Bungee', 'BUNGEE', 'en'], ['Bebas Neue', 'BEBAS', 'en'], ['Righteous', 'Righteous', 'en'], ['Monoton', 'MONOTON', 'en'],
+];
+const FW = { 'Zen Maru Gothic': 700, 'Klee One': 600, 'Zen Old Mincho': 700, 'Kiwi Maru': 500, 'Kaisei Decol': 700, 'Shippori Mincho': 700, 'M PLUS Rounded 1c': 800, Caveat: 700, 'Dancing Script': 700, 'Pixelify Sans': 500 };
+const DOTF = new Set(FONTS.filter(f => f[2] === 'dot').map(f => f[0]));
+const TSTYLES = [['plain', 'そのまま'], ['outline', 'ふち'], ['box', '帯'], ['shadow', '影'], ['neon', 'ネオン'], ['pixel', 'ドット'], ['rpg', 'RPGの窓']];
+const TANIMS = [['none', 'なし'], ['fade', 'ふわっと'], ['pop', 'ポン'], ['up', '下から'], ['slide', '横から'], ['type', 'タイプ'], ['blink', '点滅'], ['bounce', 'ぴょこぴょこ']];
 const COLORS = ['#ffffff', '#17161b', '#ff5a7a', '#ffb35a', '#ffe14a', '#5ad17a', '#4ac7ff', '#6f7bff', '#b88cff', '#ff9ad5'];
 const BGS = ['#17161b', '#ffffff', '#ffe1e8', '#fff3c4', '#d8f3e3', '#d6ecff', '#e8defc', 'g:#ff5a7a,#ffb35a', 'g:#6f7bff,#4ac7ff', 'g:#b88cff,#ff9ad5', 'g:#1d2b64,#f8cdda', 'g:#0f2027,#2c5364'];
 const TD = 0.6;   // 切りかえの長さ
-const FXS = [['pulse', 'ズーム', '⦿'], ['shake', 'ゆれ', '〰'], ['flash', 'フラッシュ', '✷'], ['glitch', 'グリッチ', '▚'], ['rgb', '色ずれ', '◫'], ['blur', 'ぼかし', '◌'], ['vhs', 'ビデオ風', '▤'], ['leak', '光もれ', '☼'], ['sparkle', 'キラキラ', '✦'], ['mono', '白黒', '◐'], ['heart', 'ハート', '♡'], ['snow', '雪', '❄']];
+const FXG = [['game', 'ドットゲーム'], ['move', '動き'], ['light', '光・色'], ['part', 'つぶつぶ']];
+const FXS = [
+  ['pixel', 'ドット化', '▦', 'game'], ['nes', 'ファミコン色', '👾', 'game'], ['gb', 'ゲームボーイ', '▩', 'game'], ['crt', 'ブラウン管', '📺', 'game'], ['pxstar', 'ドットの星', '✚', 'game'], ['pxheart', 'ドットのハート', '♥', 'game'],
+  ['coin', 'コイン', '◎', 'game'], ['lvup', 'レベルアップ', '⬆', 'game'], ['damage', 'ダメージ', '💥', 'game'], ['gameover', 'ゲームオーバー', '☠', 'game'],
+  ['pulse', 'ズーム', '⦿', 'move'], ['shake', 'ゆれ', '〰', 'move'], ['glitch', 'グリッチ', '▚', 'move'], ['rgb', '色ずれ', '◫', 'move'], ['mirror', '左右対称', '⧓', 'move'],
+  ['flash', 'フラッシュ', '✷', 'light'], ['blur', 'ぼかし', '◌', 'light'], ['vhs', 'ビデオ風', '▤', 'light'], ['oldfilm', '古い映画', '🎞', 'light'], ['leak', '光もれ', '☼', 'light'], ['bokeh', '光の玉', '◍', 'light'], ['rainbow', 'にじ色', '🌈', 'light'], ['mono', '白黒', '◐', 'light'], ['nega', 'ネガ', '◑', 'light'],
+  ['sparkle', 'キラキラ', '✦', 'part'], ['heart', 'ハート', '♡', 'part'], ['snow', '雪', '❄', 'part'], ['rain', '雨', '☂', 'part'], ['confetti', '紙ふぶき', '🎉', 'part'],
+];
 const FXN = Object.fromEntries(FXS.map(f => [f[0], f[1]]));
 const TPL = [
+  ['rpg', 'RPGメッセージ', { font: 'DotGothic16', color: '#ffffff', st: 'rpg', bg: '#17161b', an: 'type', y: 0.82, size: 0.055 }],
+  ['lv', 'レベルアップ', { font: 'Press Start 2P', color: '#ffe14a', st: 'pixel', bg: '#17161b', an: 'bounce' }],
+  ['press', 'PRESS START', { font: 'Press Start 2P', color: '#ffffff', st: 'pixel', bg: '#17161b', an: 'blink' }],
+  ['dotjp', 'ドット文字', { font: 'DotGothic16', color: '#ffffff', st: 'pixel', bg: '#ff5a7a', an: 'pop' }],
+  ['dotsky', 'ドット水色', { font: 'DotGothic16', color: '#4ac7ff', st: 'pixel', bg: '#ffffff', an: 'up' }],
   ['pop', 'ポップ', { font: 'Mochiy Pop One', color: '#ffffff', st: 'outline', bg: '#ff5a7a', an: 'pop' }],
   ['simple', 'シンプル', { font: 'Zen Maru Gothic', color: '#ffffff', st: 'shadow', an: 'fade' }],
   ['sub', '字幕', { font: 'Zen Maru Gothic', color: '#ffffff', st: 'box', bg: '#17161b', an: 'fade', y: 0.86, size: 0.055 }],
@@ -78,6 +99,11 @@ const TPL = [
   ['type', 'タイプ', { font: 'Klee One', color: '#ffffff', st: 'outline', bg: '#17161b', an: 'type' }],
   ['cute', 'かわいい', { font: 'Mochiy Pop One', color: '#ff9ad5', st: 'outline', bg: '#ffffff', an: 'pop' }],
   ['eng', 'English', { font: 'Pacifico', color: '#ffffff', st: 'shadow', an: 'up' }],
+  ['rock', 'ロック', { font: 'RocknRoll One', color: '#ffe14a', st: 'outline', bg: '#17161b', an: 'pop' }],
+  ['round', 'まるもじ', { font: 'Hachi Maru Pop', color: '#ff5a7a', st: 'box', bg: '#ffffff', an: 'bounce' }],
+  ['3d', '立体', { font: 'Rampart One', color: '#ffffff', st: 'shadow', an: 'pop' }],
+  ['marker', 'マジック', { font: 'Yusei Magic', color: '#ffffff', st: 'outline', bg: '#6f7bff', an: 'up' }],
+  ['retroen', 'Retro', { font: 'Monoton', color: '#ff9ad5', st: 'neon', an: 'fade' }],
 ];
 
 /* ---------- 作品 ---------- */
@@ -244,8 +270,35 @@ const drawClip = (ctx, g, t, W, H, extra = {}) => {
 
 /* 文字 */
 const TBOX = new Map();   // id -> 画面での四角(キャンバス座標)
-const fontOf = (T, px) => `${T.font === 'Zen Maru Gothic' || T.font === 'Klee One' || T.font === 'Zen Old Mincho' ? 700 : 400} ${px}px "${T.font}", "Zen Maru Gothic", sans-serif`;
+const fontOf = (T, px) => `${FW[T.font] || 400} ${px}px "${T.font}", ${DOTF.has(T.font) ? '"DotGothic16", ' : ''}"Zen Maru Gothic", sans-serif`;
+/* ドットの文字: 小さく描いて、くっきりさせてから大きくする */
+const PXC = new Map();
+const pxRender = (T, str, px, tri, minW = 0) => {
+  const key = [T.font, T.color, T.bg, T.st, px, str, T.text, tri, minW].join('|'); const hit = PXC.get(key); if (hit) return hit;
+  const q = Math.max(1, Math.round(px / 16)), fs = Math.max(8, Math.round(px / q)), rpg = T.st === 'rpg';
+  const mc = mk(4, 4).getContext('2d'); mc.font = fontOf(T, fs);
+  const full = String(T.text || ' ').split('\n'), lines = str.split('\n'), lh = Math.round(fs * 1.3), ws = full.map(l => Math.ceil(mc.measureText(l || ' ').width));
+  const bw = Math.max(...ws, fs, rpg ? Math.round(minW / q) - Math.round(fs * 0.9) * 2 - fs : 0), px0 = rpg ? Math.round(fs * 0.9) : 2, py0 = rpg ? Math.round(fs * 0.7) : 2;
+  const W = bw + px0 * 2 + (rpg ? fs : 0), H = lh * full.length + py0 * 2, c = mk(W, H), x = c.getContext('2d');
+  x.font = fontOf(T, fs); x.textBaseline = 'middle'; x.fillStyle = '#fff';
+  lines.forEach((l, i) => x.fillText(l, rpg ? px0 : px0 + (bw - ws[i]) / 2, py0 + lh * (i + 0.5) + 0.5));
+  const d = x.getImageData(0, 0, W, H), a = d.data, m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = a[i * 4 + 3] > 100 ? 1 : 0;
+  const hx = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], fg = hx(T.color.length === 7 ? T.color : '#ffffff'), bg = hx((T.bg || '#17161b').length === 7 ? T.bg : '#17161b');
+  const set = (i, col, al = 255) => { a[i * 4] = col[0]; a[i * 4 + 1] = col[1]; a[i * 4 + 2] = col[2]; a[i * 4 + 3] = al; };
+  for (let i = 0; i < m.length; i++) a[i * 4 + 3] = 0;
+  if (rpg) {   // メッセージの窓
+    const wh = [255, 255, 255];
+    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { const e = Math.min(xx, y, W - 1 - xx, H - 1 - y), cor = (xx < 2 || xx > W - 3) && (y < 2 || y > H - 3); if (cor && e < 1) continue; set(y * W + xx, e === 1 || e === 3 ? wh : bg); }
+    if (tri) { const tx = W - px0 - 2, ty = H - py0 + 1; for (let r = 0; r < 4; r++) for (let k = -3 + r; k <= 3 - r; k++) { const yy = ty - 4 + r; if (yy > 0 && yy < H) set(yy * W + tx + k, wh); } }
+  } else for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { if (m[y * W + xx]) continue; let n = 0; for (let dy = -1; dy <= 1 && !n; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, x2 = xx + dx; if (yy >= 0 && yy < H && x2 >= 0 && x2 < W && m[yy * W + x2]) { n = 1; break; } } if (n) set(y * W + xx, bg); else if (y > 0 && xx > 0 && m[(y - 1) * W + xx - 1]) set(y * W + xx, bg); }
+  for (let i = 0; i < m.length; i++) if (m[i]) set(i, fg);
+  x.putImageData(d, 0, 0);
+  const r = { c, q }; if (PXC.size > 300) PXC.clear(); PXC.set(key, r); return r;
+};
+const FREQ = new Set();
+const needFont = (T, px) => { const k = T.font + '|' + (T.text || ''); if (FREQ.has(k)) return; FREQ.add(k); if (document.fonts) document.fonts.load(fontOf(T, 32), (T.text || '') + 'Aa').then(() => { PXC.clear(); E.dirty = true; }).catch(() => { }); };
 const drawText = (ctx, T, t, W, H) => {
+  needFont(T);
   const lt = t - T.s, rem = T.s + T.d - t, ia = 0.45, oa = 0.3;
   let a = 1, sc = 1, dx = 0, dy = 0, str = T.text || '';
   const px = Math.round(T.size * W);
@@ -256,7 +309,14 @@ const drawText = (ctx, T, t, W, H) => {
     else if (T.an === 'up') { dy = (1 - e) * px * 1.2; a = e; }
     else if (T.an === 'slide') { dx = -(1 - e) * W * 0.4; a = e; }
     else if (T.an === 'type') { const n = [...str].length, sh = Math.floor(n * clamp(lt / Math.min(1.6, n * 0.08), 0, 1)); str = [...str].slice(0, sh).join(''); }
+    else if (T.an === 'blink') { if (Math.floor(lt * 2.4) % 2) a = 0; }
+    else if (T.an === 'bounce') { dy = -Math.abs(Math.sin(lt * 5.5)) * px * 0.3; if (lt < 0.2) a = lt / 0.2; }
     if (rem < oa) a *= clamp(rem / oa, 0, 1);
+  }
+  if (T.st === 'pixel' || T.st === 'rpg') {
+    const typed = T.an !== 'type' || str.length >= String(T.text || '').length, r = pxRender(T, str, px, T.st === 'rpg' && typed && Math.floor(lt * 2.5) % 2 === 0, W * 0.86), w = r.c.width * r.q, h = r.c.height * r.q, cx = T.x * W, cy = T.y * H;
+    TBOX.set(T.id, { x: cx - w / 2, y: cy - h / 2, w, h, cx, cy, rot: T.rot || 0 });
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(Math.round(cx + dx), Math.round(cy + dy)); ctx.rotate((T.rot || 0) * Math.PI / 180); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = false; ctx.drawImage(r.c, Math.round(-w / 2), Math.round(-h / 2), w, h); ctx.restore(); return;
   }
   ctx.save(); ctx.globalAlpha = a; ctx.font = fontOf(T, px); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const full = String(T.text || ' ').split('\n'), lines = str.split('\n'), lh = px * 1.25;
@@ -286,6 +346,19 @@ const rgbSplit = (W, H, dx) => {   // tmp にある絵を、赤・緑・青に�
 };
 const star = (ctx, x, y, r) => { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? r * 0.22 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); };
 const heart = (ctx, x, y, r) => { ctx.beginPath(); ctx.moveTo(x, y + r * 0.35); ctx.bezierCurveTo(x - r * 1.2, y - r * 0.5, x - r * 0.4, y - r * 1.2, x, y - r * 0.45); ctx.bezierCurveTo(x + r * 0.4, y - r * 1.2, x + r * 1.2, y - r * 0.5, x, y + r * 0.35); ctx.fill(); };
+const pixelate = (W, H, n) => {   // tmp → out を、横 n マスのドットに
+  const w = Math.max(4, Math.round(n)), h = Math.max(4, Math.round(n * H / W)); if (small.width !== w || small.height !== h) { small.width = w; small.height = h; }
+  sctx.imageSmoothingEnabled = true; sctx.drawImage(tmp, 0, 0, w, h); return { w, h };
+};
+const upDraw = () => { octx.save(); octx.imageSmoothingEnabled = false; octx.drawImage(small, 0, 0, out.width, out.height); octx.restore(); };
+const GBP = [[15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]], BAYER = [0, 2, 3, 1];
+const SPR = {   // ドットの絵
+  heart: ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
+  star: ['...X...', '...X...', '.XXXXX.', 'XXXXXXX', '.XXXXX.', '.XX.XX.', 'X.....X'],
+  coin: ['.OOOO.', 'OYYYYO', 'OYWYYO', 'OYWYYO', 'OYYYYO', 'OYYYYO', '.OOOO.'],
+};
+const sprite = (ctx, rows, x, y, b, col, sx = 1) => { const pal = { X: col, O: '#7a4a00', Y: '#ffd23a', W: '#fff8c0' }; rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; ctx.fillStyle = pal[ch] || col; const cx = (i - (r.length - 1) / 2) * sx; ctx.fillRect(Math.round(x + cx * b - b * Math.abs(sx) / 2), Math.round(y + (j - rows.length / 2) * b), Math.ceil(b * Math.abs(sx)) + 0.5, b); })); };
+const bigWord = (W, H, word, color, lt, k, y = 0.45) => { const T = { id: 'fxw', text: word, font: 'Press Start 2P', color, bg: '#17161b', st: 'pixel', an: 'none', x: 0.5, y, size: Math.min(0.09, 0.9 / word.length), s: 0, d: 99, rot: 0 }; drawText(octx, T, 1, W, H); TBOX.delete('fxw'); };
 const applyFx = (t, W, H) => {
   for (const f of P.fxs) {
     if (t < f.s || t >= f.s + f.d) continue;
@@ -327,6 +400,66 @@ const applyFx = (t, W, H) => {
       }
       octx.restore();
     }
+    else if (f.k === 'pixel') { pixelate(W, H, 140 - 110 * k); upDraw(); }
+    else if (f.k === 'nes' || f.k === 'gb') {
+      const { w, h } = pixelate(W, H, f.k === 'gb' ? 160 - 50 * k : 150 - 60 * k), id = sctx.getImageData(0, 0, w, h), a = id.data;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (f.k === 'gb') { const l = (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255 + (BAYER[(y % 2) * 2 + x % 2] / 4 - 0.375) * 0.25; const c = GBP[clamp(Math.floor(l * 4), 0, 3)]; a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2]; }
+        else { const dt = (BAYER[(y % 2) * 2 + x % 2] / 4 - 0.375) * 60; for (let c = 0; c < 3; c++) a[i + c] = clamp(Math.round((a[i + c] + dt) / 85) * 85, 0, 255); }
+      }
+      sctx.putImageData(id, 0, 0); upDraw();
+    }
+    else if (f.k === 'crt') {
+      rgbSplit(W, H, W * 0.004 * k);
+      octx.save(); octx.globalAlpha = 0.3 * k; octx.fillStyle = '#000'; const lw = Math.max(2, Math.round(H / 360)); for (let y = 0; y < H; y += lw * 2) octx.fillRect(0, y, W, lw);
+      octx.globalAlpha = 1; const g = octx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${0.75 * k})`); octx.fillStyle = g; octx.fillRect(0, 0, W, H);
+      octx.globalAlpha = 0.04 * k * (1 + Math.sin(lt * 40)); octx.fillStyle = '#fff'; octx.fillRect(0, 0, W, H); octx.restore();
+    }
+    else if (f.k === 'pxstar' || f.k === 'pxheart') {
+      const b = Math.max(3, Math.round(W / 110)); octx.save();
+      for (let i = 0; i < 18; i++) {
+        if (f.k === 'pxstar') { const on = Math.sin(lt * 4 + i * 2.1); if (on < 0) continue; octx.globalAlpha = k; sprite(octx, on > 0.6 ? SPR.star : ['X'], rnd(i) * W, rnd(i + 40) * H, b, ['#ffe14a', '#ffffff', '#4ac7ff'][i % 3]); }
+        else { const sp = 0.12 + rnd(i + 7) * 0.12, y = H * (1.1 - ((lt * sp + rnd(i + 5)) % 1.2)), x = rnd(i) * W; octx.globalAlpha = 0.9 * k; sprite(octx, SPR.heart, Math.round(x / b) * b, Math.round(y / b) * b, b * (i % 3 ? 1 : 1.5), ['#ff3b5c', '#ff9ad5'][i % 2]); }
+      }
+      octx.restore();
+    }
+    else if (f.k === 'coin') {
+      const b = Math.max(3, Math.round(W / 90)); octx.save(); octx.globalAlpha = k;
+      for (let i = 0; i < 10; i++) { const p0 = (lt * 0.8 + rnd(i)) % 1, x = W * (0.1 + rnd(i + 3) * 0.8), y = H * (0.9 - Math.sin(p0 * Math.PI) * 0.55); sprite(octx, SPR.coin, x, y, b, '#ffd23a', Math.cos(lt * 8 + i) || 0.1); }
+      octx.restore();
+    }
+    else if (f.k === 'lvup') {
+      const b = Math.max(3, Math.round(W / 110)), pop = Math.min(1, lt / 0.25); octx.save(); octx.globalAlpha = env;
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + lt, r = W * (0.18 + 0.08 * Math.sin(lt * 6 + i)); sprite(octx, SPR.star, W / 2 + Math.cos(a) * r, H * 0.45 + Math.sin(a) * r * 0.6, b, i % 2 ? '#ffe14a' : '#ffffff'); }
+      octx.restore(); octx.save(); octx.globalAlpha = env; octx.translate(W / 2, H * 0.45); octx.scale(pop, pop); octx.translate(-W / 2, -H * 0.45 - Math.abs(Math.sin(lt * 6)) * H * 0.015); bigWord(W, H, 'LEVEL UP!', '#ffe14a', lt, k); octx.restore();
+    }
+    else if (f.k === 'damage') {
+      const on = Math.floor(lt * 10) % 2 === 0 && lt % 1 < 0.6;
+      if (on) { const z = 1.03, dx = (rnd(Math.floor(lt * 20)) - 0.5) * W * 0.05 * k; octx.drawImage(tmp, -(z - 1) * W / 2 + dx, -(z - 1) * H / 2, W * z, H * z); octx.save(); octx.globalAlpha = 0.45 * k; octx.fillStyle = '#ff1e3c'; octx.fillRect(0, 0, W, H); octx.restore(); }
+    }
+    else if (f.k === 'gameover') {
+      const p0 = Math.min(1, lt / 1.2); octx.save(); octx.globalCompositeOperation = 'saturation'; octx.globalAlpha = p0; octx.fillStyle = '#808080'; octx.fillRect(0, 0, W, H); octx.globalCompositeOperation = 'source-over'; octx.globalAlpha = 0.6 * p0 * k; octx.fillStyle = '#000'; octx.fillRect(0, 0, W, H); octx.restore();
+      if (lt > 0.5) { octx.save(); octx.globalAlpha = Math.min(1, (lt - 0.5) / 0.4) * env; bigWord(W, H, 'GAME OVER', '#ff3b5c', lt, k, 0.5); octx.restore(); }
+    }
+    else if (f.k === 'mirror') { octx.save(); octx.translate(W, 0); octx.scale(-1, 1); octx.drawImage(tmp, 0, 0, W / 2, H, 0, 0, W / 2, H); octx.restore(); }
+    else if (f.k === 'nega') { octx.save(); octx.globalCompositeOperation = 'difference'; octx.globalAlpha = k; octx.fillStyle = '#fff'; octx.fillRect(0, 0, W, H); octx.restore(); }
+    else if (f.k === 'rainbow') { octx.save(); octx.globalCompositeOperation = 'overlay'; octx.globalAlpha = 0.55 * k; const o = (lt * 0.4) % 1, g = octx.createLinearGradient(-W * o, 0, W * 2 - W * o, H); ['#ff3b5c', '#ffb35a', '#ffe14a', '#5ad17a', '#4ac7ff', '#6f7bff', '#b88cff', '#ff3b5c', '#ffb35a', '#ffe14a', '#5ad17a', '#4ac7ff', '#6f7bff', '#b88cff'].forEach((c, i, ar) => g.addColorStop(i / (ar.length - 1), c)); octx.fillStyle = g; octx.fillRect(0, 0, W, H); octx.restore(); }
+    else if (f.k === 'oldfilm') {
+      octx.save(); octx.globalCompositeOperation = 'saturation'; octx.globalAlpha = k; octx.fillStyle = '#808080'; octx.fillRect(0, 0, W, H);
+      octx.globalCompositeOperation = 'multiply'; octx.globalAlpha = 0.5 * k; octx.fillStyle = '#e0b878'; octx.fillRect(0, 0, W, H);
+      octx.globalCompositeOperation = 'source-over'; const sd = Math.floor(lt * 18);
+      octx.globalAlpha = 0.5 * k; octx.fillStyle = '#fff'; for (let i = 0; i < 2; i++) if (rnd(sd + i) > 0.4) octx.fillRect(rnd(sd * 3 + i) * W, 0, 1.5, H);
+      octx.fillStyle = '#1a1208'; for (let i = 0; i < 6; i++) { octx.beginPath(); octx.arc(rnd(sd * 7 + i) * W, rnd(sd * 11 + i) * H, rnd(i + sd) * W * 0.004 + 1, 0, 7); octx.fill(); }
+      octx.globalAlpha = 0.08 * k * rnd(sd); octx.fillStyle = '#000'; octx.fillRect(0, 0, W, H); octx.restore();
+    }
+    else if (f.k === 'bokeh') {
+      octx.save(); octx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 14; i++) { const x = W * ((rnd(i) + lt * 0.02 * (rnd(i + 2) - 0.5)) % 1), y = H * (rnd(i + 20) - lt * 0.015 * (1 + rnd(i))) % H, r = Math.min(W, H) * (0.04 + rnd(i + 9) * 0.09), g = octx.createRadialGradient(x, (y + H) % H, 0, x, (y + H) % H, r), c = ['255,210,120', '255,140,180', '160,200,255'][i % 3]; g.addColorStop(0, `rgba(${c},${0.55 * k})`); g.addColorStop(0.7, `rgba(${c},${0.3 * k})`); g.addColorStop(1, `rgba(${c},0)`); octx.fillStyle = g; octx.fillRect(0, 0, W, H); }
+      octx.restore();
+    }
+    else if (f.k === 'rain') { octx.save(); octx.globalAlpha = 0.5 * k; octx.strokeStyle = '#dfe9ff'; octx.lineWidth = Math.max(1, W / 500); octx.beginPath(); for (let i = 0; i < 90; i++) { const sp = 1.4 + rnd(i) * 0.8, y = H * ((lt * sp + rnd(i + 3)) % 1.1) - H * 0.05, x = rnd(i + 7) * W * 1.2 - (y / H) * W * 0.15, l = H * 0.05; octx.moveTo(x, y); octx.lineTo(x - l * 0.25, y + l); } octx.stroke(); octx.fillStyle = '#5a6a88'; octx.globalAlpha = 0.12 * k; octx.fillRect(0, 0, W, H); octx.restore(); }
+    else if (f.k === 'confetti') { octx.save(); octx.globalAlpha = k; for (let i = 0; i < 70; i++) { const sp = 0.15 + rnd(i) * 0.2, y = H * (((lt * sp + rnd(i + 3)) % 1.15) - 0.08), x = rnd(i + 7) * W + Math.sin(lt * 3 + i) * W * 0.03, s = Math.min(W, H) * 0.012; octx.save(); octx.translate(x, y); octx.rotate(lt * (2 + rnd(i) * 4) + i); octx.scale(1, Math.cos(lt * 5 + i)); octx.fillStyle = ['#ff5a7a', '#ffe14a', '#4ac7ff', '#5ad17a', '#b88cff', '#ffb35a'][i % 6]; octx.fillRect(-s, -s * 0.6, s * 2, s * 1.2); octx.restore(); } octx.restore(); }
     else if (f.k === 'mono') { octx.save(); octx.globalCompositeOperation = 'saturation'; octx.globalAlpha = k; octx.fillStyle = '#808080'; octx.fillRect(0, 0, W, H); octx.restore(); }
   }
 };
@@ -353,6 +486,8 @@ const render = t => {
     // 黒・白でつなぐ
     const ov = (col, a) => { if (a <= 0) return; octx.save(); octx.globalAlpha = Math.min(1, a); octx.fillStyle = col; octx.fillRect(0, 0, W, H); octx.restore(); };
     if (prev && (c.tr === 'fade' || c.tr === 'white') && lt < td / 2) ov(c.tr === 'fade' ? '#000' : '#fff', 1 - lt / (td / 2));
+    { let m = 0; if (prev && c.tr === 'pixel' && lt < td / 2) m = 1 - lt / (td / 2); if (next && next.c.tr === 'pixel') { const tdn = Math.min(TD, (next.e - next.s) / 2, (g.e - g.s) / 2), r = g.e - t; if (r < tdn / 2) m = Math.max(m, 1 - r / (tdn / 2)); }
+      if (m > 0.02) { tctx.drawImage(out, 0, 0); pixelate(W, H, Math.max(6, 160 * Math.pow(1 - m, 2))); upDraw(); } }
     if (next && (next.c.tr === 'fade' || next.c.tr === 'white')) { const tdn = Math.min(TD, (next.e - next.s) / 2, (g.e - g.s) / 2), r = g.e - t; if (r < tdn / 2) ov(next.c.tr === 'fade' ? '#000' : '#fff', 1 - r / (tdn / 2)); }
   }
   applyFx(t, W, H);
@@ -678,14 +813,14 @@ let pvT = 0;
 const previewRange = (s, d) => { clearTimeout(pvT); seek(Math.max(0, s - 0.2)); follow(); play(); const end = s + d + 0.1; const chk = () => { if (!E.playing) return; if (E.t >= end) pause(); else pvT = setTimeout(chk, 50); }; pvT = setTimeout(chk, 50); };
 const fxSheet = f => {
   if (total() <= 0) return toast('まず動画か写真を入れてください');
-  openSheet(`<div class="sh">${f ? 'エフェクトの種類' : 'エフェクトを入れる'}</div><div class="fxg">${FXS.map(([k, n, ic]) => `<button data-a="k" data-v="${k}" class="${f && f.k === k ? 'on' : ''}"><b>${ic}</b>${n}</button>`).join('')}</div><p class="note">${f ? 'えらぶと、その部分を再生して見せます。' : '白い線の所から2秒入ります。タイムラインの「効果」の段で、黄色の端を動かして長さを変えられます。'}</p>`, {
+  openSheet(`<div class="sh">${f ? 'エフェクトの種類' : 'エフェクトを入れる'}</div>${FXG.map(([gk, gn]) => `<p class="gh">${gn}</p><div class="fxg">${FXS.filter(x => x[3] === gk).map(([k, n, ic]) => `<button data-a="k" data-v="${k}" class="${f && f.k === k ? 'on' : ''}"><b>${ic}</b>${n}</button>`).join('')}</div>`).join('')}<p class="note">${f ? 'えらぶと、その部分を再生して見せます。' : '白い線の所から2秒入ります。タイムラインの「効果」の段で、黄色の端を動かして長さを変えられます。'}</p>`, {
     k: v => {
       if (f) { f.k = v; } else { const T = total(), s0 = clamp(E.t, 0, Math.max(0, T - 0.5)); f = { id: uid(), k: v, s: s0, d: Math.min(2, Math.max(0.5, T - s0)), amt: 0.7 }; P.fxs.push(f); }
       S.sel = { k: 'f', id: f.id }; commit(); refresh(); sheetIn.querySelectorAll('.fxg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); previewRange(f.s, f.d);
     },
   }, { low: true });
 };
-const tplPreview = (cv, T) => { const ctx = cv.getContext('2d'), W = cv.width, H = cv.height; ctx.fillStyle = '#4a5568'; ctx.fillRect(0, 0, W, H); const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#6b7a99'); g.addColorStop(1, '#3b3a48'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); drawText(ctx, { ...T, id: 'pv', x: 0.5, y: 0.5, s: 0, d: 99, an: 'none', size: 0.16, rot: 0 }, 5, W, H); TBOX.delete('pv'); };
+const tplPreview = (cv, T) => { const ctx = cv.getContext('2d'), W = cv.width, H = cv.height; ctx.fillStyle = '#4a5568'; ctx.fillRect(0, 0, W, H); const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#6b7a99'); g.addColorStop(1, '#3b3a48'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); drawText(ctx, { ...T, id: 'pv', x: 0.5, y: 0.5, s: 0, d: 99, an: 'none', size: Math.min(0.16, 0.8 / Math.max(1, [...String(T.text).split('\n')[0]].reduce((n, ch) => n + (ch.charCodeAt(0) > 255 ? 1 : 0.62), 0))), rot: 0 }, 5, W, H); TBOX.delete('pv'); };
 const tplGrid = (txt, cur) => `<div class="tpg">${TPL.map(([k, n]) => `<button data-a="tp" data-v="${k}" class="${k === cur ? 'on' : ''}"><canvas data-tp="${k}" width="240" height="120"></canvas>${n}</button>`).join('')}</div>`;
 const drawTpls = txt => { sheetIn.querySelectorAll('canvas[data-tp]').forEach(cv => { const p = TPL.find(x => x[0] === cv.dataset.tp)[2]; const T = { text: txt || 'あいう Abc', color: '#fff', bg: '#17161b', st: 'plain', ...p }; document.fonts.load(fontOf(T, 30)).then(() => tplPreview(cv, T)); tplPreview(cv, T); }); };
 const applyTpl = (T, k) => { const p = TPL.find(x => x[0] === k)[2]; Object.assign(T, { st: 'plain', bg: '#17161b', ...p }); T.tpl = k; };
@@ -710,7 +845,7 @@ const textNew = (s = E.t, d) => {
   setTimeout(() => $('#txIn') && $('#txIn').focus(), 250);
 };
 const textEdit = T => { openSheet(`<div class="sh">文字を直す</div><textarea class="tx" id="txIn">${esc(T.text)}</textarea><button class="btn" data-a="ok">できた</button>`, { ok: () => { closeSheet(); } }, { onClose: () => { commit(); refresh(); } }); $('#txIn').oninput = e => { T.text = e.target.value; E.dirty = true; }; };
-const fontSheet = T => openSheet(`<div class="sh">字体</div><div class="chips fonts">${FONTS.map(([f, n]) => `<button data-a="f" data-v="${f}" class="${T.font === f ? 'on' : ''}" style="font-family:'${f}'">${n}</button>`).join('')}</div>${slider('s', '大きさ', Math.round(T.size * 100), 3, 25, 0.5)}`, { f: v => { T.font = v; commit(); document.fonts.load(fontOf(T, 40)).then(() => { E.dirty = true; }); fontSheet(T); }, s: v => { T.size = v / 100; E.dirty = true; }, sEnd: () => commit() }, { low: true });
+const fontSheet = T => { openSheet(`<div class="sh">字体</div>${[['jp', '日本語'], ['dot', 'ドット(ゲーム風)'], ['en', '英字']].map(([g, n]) => `<p class="gh">${n}</p><div class="chips fonts">${FONTS.filter(f => f[2] === g).map(([f, nm]) => `<button data-a="f" data-v="${f}" class="${T.font === f ? 'on' : ''}" style="font-family:'${f}',${g === 'dot' ? "'DotGothic16'," : ''}'Zen Maru Gothic'">${nm}</button>`).join('')}</div>`).join('')}${slider('s', '大きさ', Math.round(T.size * 100), 3, 25, 0.5)}`, { f: v => { T.font = v; if (DOTF.has(v) && !['pixel', 'rpg'].includes(T.st)) T.st = 'pixel'; commit(); document.fonts.load(fontOf(T, 40), T.text).then(() => { PXC.clear(); E.dirty = true; }); E.dirty = true; sheetIn.querySelectorAll('[data-a=f]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }, s: v => { T.size = v / 100; E.dirty = true; }, sEnd: () => commit() }, { low: true }); };
 const tstyleSheet = T => openSheet(`<div class="sh">色・飾り</div>
   <div class="colors">${COLORS.map(c => `<button data-a="c" data-v="${c}" class="${T.color === c ? 'on' : ''}" style="background:${c}"></button>`).join('')}<input type="color" data-i="cc" value="${T.color}"></div>
   ${chips('st', TSTYLES, T.st)}

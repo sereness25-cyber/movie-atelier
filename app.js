@@ -83,7 +83,7 @@ const FXS = [
   ['itemget', 'アイテムゲット', '🎁', 'gev'], ['encounter', 'バトル開始', '⚡', 'gev'], ['pxboom', 'ドット爆発', '✺', 'gev'],
   ['score', 'スコア', '🕹', 'ghud'], ['life', 'ライフ', '❤', 'ghud'], ['timer', 'タイマー', '⏲', 'ghud'], ['pause', 'ポーズ', '⏸', 'ghud'], ['choice', 'はい/いいえ', '▶', 'ghud'], ['hpbar', 'たいりょく', '▰', 'ghud'],
   ['rpgbattle', 'バトル画面', '⚔', 'rpg'], ['rpgattack', 'こうげき', '🗡', 'rpg'], ['rpglvup', 'レベルアップ', '🎺', 'rpg'], ['rpgstatus', 'つよさ', '📜', 'rpg'], ['rpgtalk', 'はなす', '💬', 'rpg'], ['rpgtreasure', 'たからばこ', '🧰', 'rpg'],
-  ['fghud', '対戦画面', '🥋', 'fg'], ['fground', 'ラウンド開始', '🔔', 'fg'], ['fgko', 'K.O.決着', '🏁', 'fg'], ['fgspecial', '必殺技', '🔥', 'fg'], ['fgvs', 'VS画面', '🆚', 'fg'], ['fgperfect', 'パーフェクト', '👑', 'fg'],
+  ['fgselect', 'キャラ選択', '🎮', 'fg'], ['fghud', '対戦画面', '🥋', 'fg'], ['fground', 'ラウンド開始', '🔔', 'fg'], ['fgko', 'K.O.決着', '🏁', 'fg'], ['fgspecial', '必殺技', '🔥', 'fg'], ['fgvs', 'VS画面', '🆚', 'fg'], ['fgperfect', 'パーフェクト', '👑', 'fg'],
   ['pulse', 'ズーム', '⦿', 'move'], ['shake', 'ゆれ', '〰', 'move'], ['glitch', 'グリッチ', '▚', 'move'], ['rgb', '色ずれ', '◫', 'move'], ['mirror', '左右対称', '⧓', 'move'],
   ['flash', 'フラッシュ', '✷', 'light'], ['blur', 'ぼかし', '◌', 'light'], ['vhs', 'ビデオ風', '▤', 'light'], ['oldfilm', '古い映画', '🎞', 'light'], ['leak', '光もれ', '☼', 'light'], ['bokeh', '光の玉', '◍', 'light'], ['rainbow', 'にじ色', '🌈', 'light'], ['mono', '白黒', '◐', 'light'], ['nega', 'ネガ', '◑', 'light'],
   ['sparkle', 'キラキラ', '✦', 'part'], ['heart', 'ハート', '♡', 'part'], ['snow', '雪', '❄', 'part'], ['rain', '雨', '☂', 'part'], ['confetti', '紙ふぶき', '🎉', 'part'],
@@ -649,6 +649,7 @@ const applyFx = (t, W, H) => {
       }
       octx.restore();
     }
+    else if (f.k === 'fgselect') { octx.save(); octx.globalAlpha = Math.min(1, lt / 0.12, rem / 0.12); GS.draw(octx, W, H, 'fgselect', lt, { name: f.name, photo: tmp }); octx.restore(); }
     else if (f.k.startsWith('fg')) {
       const u = Math.min(W, H), ga = Math.min(1, lt / 0.12, rem / 0.12); octx.save(); octx.globalAlpha = ga;
       if (f.k === 'fghud') {
@@ -1623,3 +1624,4 @@ $('#newBlank').onclick = async () => {
 window.addEventListener('resize', () => { if (P) { fitOut(); drawTL(); E.dirty = true; } });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 drawHome();
+GS.onReady = () => { E.dirty = true; };

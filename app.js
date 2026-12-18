@@ -74,7 +74,7 @@ const TANIMS = [['none', 'なし'], ['fade', 'ふわっと'], ['pop', 'ポン'],
 const COLORS = ['#ffffff', '#17161b', '#ff5a7a', '#ffb35a', '#ffe14a', '#5ad17a', '#4ac7ff', '#6f7bff', '#b88cff', '#ff9ad5'];
 const BGS = ['#17161b', '#ffffff', '#ffe1e8', '#fff3c4', '#d8f3e3', '#d6ecff', '#e8defc', 'g:#ff5a7a,#ffb35a', 'g:#6f7bff,#4ac7ff', 'g:#b88cff,#ff9ad5', 'g:#1d2b64,#f8cdda', 'g:#0f2027,#2c5364'];
 const TD = 0.6;   // 切りかえの長さ
-const FXG = [['game', 'ゲームの画面'], ['gev', 'ゲームの演出'], ['ghud', 'ゲームの表示'], ['move', '動き'], ['light', '光・色'], ['part', 'つぶつぶ']];
+const FXG = [['game', 'ゲームの画面'], ['gev', 'ゲームの演出'], ['ghud', 'ゲームの表示'], ['rpg', 'RPG風の画面'], ['move', '動き'], ['light', '光・色'], ['part', 'つぶつぶ']];
 const FXS = [
   ['pixel', 'ドット化', '▦', 'game'], ['nes', 'ファミコン色', '👾', 'game'], ['gb', 'ゲームボーイ', '▩', 'game'], ['crt', 'ブラウン管', '📺', 'game'], ['pxstar', 'ドットの星', '✚', 'game'], ['pxheart', 'ドットのハート', '♥', 'game'],
   ['cga', '4色パソコン', '🖥', 'game'], ['redscr', '赤い画面', '🟥', 'game'], ['lcd', '電子ゲーム', '⌚', 'game'], ['warp', 'ワープ', '🌀', 'game'], ['pxsnow', 'ドットの雪', '❆', 'game'], ['pxghost', 'ドットのおばけ', '👻', 'game'],
@@ -82,6 +82,7 @@ const FXS = [
   ['stage', 'ステージ開始', '🚩', 'gev'], ['clear', 'ステージクリア', '🏆', 'gev'], ['fight', 'ファイト!', '🥊', 'gev'], ['ko', 'K.O.', '💫', 'gev'], ['hit', 'こうげき', '⚔', 'gev'], ['combo', 'コンボ', '🔥', 'gev'],
   ['itemget', 'アイテムゲット', '🎁', 'gev'], ['encounter', 'バトル開始', '⚡', 'gev'], ['pxboom', 'ドット爆発', '✺', 'gev'],
   ['score', 'スコア', '🕹', 'ghud'], ['life', 'ライフ', '❤', 'ghud'], ['timer', 'タイマー', '⏲', 'ghud'], ['pause', 'ポーズ', '⏸', 'ghud'], ['choice', 'はい/いいえ', '▶', 'ghud'], ['hpbar', 'たいりょく', '▰', 'ghud'],
+  ['rpgbattle', 'バトル画面', '⚔', 'rpg'], ['rpgattack', 'こうげき', '🗡', 'rpg'], ['rpglvup', 'レベルアップ', '🎺', 'rpg'], ['rpgstatus', 'つよさ', '📜', 'rpg'], ['rpgtalk', 'はなす', '💬', 'rpg'], ['rpgtreasure', 'たからばこ', '🧰', 'rpg'],
   ['pulse', 'ズーム', '⦿', 'move'], ['shake', 'ゆれ', '〰', 'move'], ['glitch', 'グリッチ', '▚', 'move'], ['rgb', '色ずれ', '◫', 'move'], ['mirror', '左右対称', '⧓', 'move'],
   ['flash', 'フラッシュ', '✷', 'light'], ['blur', 'ぼかし', '◌', 'light'], ['vhs', 'ビデオ風', '▤', 'light'], ['oldfilm', '古い映画', '🎞', 'light'], ['leak', '光もれ', '☼', 'light'], ['bokeh', '光の玉', '◍', 'light'], ['rainbow', 'にじ色', '🌈', 'light'], ['mono', '白黒', '◐', 'light'], ['nega', 'ネガ', '◑', 'light'],
   ['sparkle', 'キラキラ', '✦', 'part'], ['heart', 'ハート', '♡', 'part'], ['snow', '雪', '❄', 'part'], ['rain', '雨', '☂', 'part'], ['confetti', '紙ふぶき', '🎉', 'part'],
@@ -375,6 +376,36 @@ const palMap = (W, H, n, fn) => { const { w, h } = pixelate(W, H, n), id = sctx.
 const CGA = [[0, 0, 0], [85, 255, 255], [255, 85, 255], [255, 255, 255]];
 const nearest = (P0, r, g, b) => { let best = P0[0], bd = 1e9; for (const c of P0) { const d = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2; if (d < bd) { bd = d; best = c; } } return best; };
 const burst = (W, H, x, y, ph, b, seed, cols) => { for (let i = 0; i < 22; i++) { const a = rnd(seed + i) * Math.PI * 2, sp = 0.4 + rnd(seed + i + 50) * 0.6, r = ph * Math.min(W, H) * 0.32 * sp; octx.fillStyle = cols[i % cols.length]; const q = Math.round(b * (1.6 - ph)); if (q < 1) continue; octx.fillRect(Math.round((x + Math.cos(a) * r) / b) * b, Math.round((y + Math.sin(a) * r + ph * ph * H * 0.08) / b) * b, q, q); } };
+/* RPG風の窓と文字 */
+const DTC = new Map(); let dotFont = 0;
+const dotText = (str, x, y, px, col = '#ffffff', align = 'left', maxW = 1e9) => {
+  if (!dotFont && document.fonts) { dotFont = 1; document.fonts.load('16px "DotGothic16"', 'あア▶').then(() => { DTC.clear(); E.dirty = true; }).catch(() => { }); }
+  const fs = 16, q = px / fs, key = str + '|' + col; let c = DTC.get(key);
+  if (!c) {
+    const m = mk(4, 4).getContext('2d'); m.font = `${fs}px "DotGothic16", monospace`; const w = Math.max(2, Math.ceil(m.measureText(str).width) + 2);
+    c = mk(w, fs + 4); const x2 = c.getContext('2d'); x2.font = m.font; x2.textBaseline = 'top'; x2.fillStyle = col; x2.fillText(str, 1, 2);
+    const d = x2.getImageData(0, 0, c.width, c.height), a = d.data, [r, g, b] = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
+    for (let i = 0; i < a.length; i += 4) { const on = a[i + 3] > 110; a[i] = r; a[i + 1] = g; a[i + 2] = b; a[i + 3] = on ? 255 : 0; }
+    x2.putImageData(d, 0, 0); if (DTC.size > 200) DTC.clear(); DTC.set(key, c);
+  }
+  const qq = Math.min(q, maxW / c.width);
+  const w = c.width * qq, dx = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+  octx.save(); octx.imageSmoothingEnabled = false; octx.drawImage(c, Math.round(dx), Math.round(y), w, c.height * qq); octx.restore(); return w;
+};
+const rpgWin = (x, y, w, h, b) => {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  octx.fillStyle = 'rgba(0,0,0,.93)'; octx.fillRect(x + b, y, w - 2 * b, h); octx.fillRect(x, y + b, w, h - 2 * b);
+  octx.fillStyle = '#fff'; octx.fillRect(x + 2 * b, y + b, w - 4 * b, b); octx.fillRect(x + 2 * b, y + h - 2 * b, w - 4 * b, b); octx.fillRect(x + b, y + 2 * b, b, h - 4 * b); octx.fillRect(x + w - 2 * b, y + 2 * b, b, h - 4 * b);
+};
+const typed = (str, t0, lt, cps = 14) => str.slice(0, Math.max(0, Math.floor((lt - t0) * cps)));
+const rpgMsg = (W, H, lines, lt, b, px, tri = true) => {   // 下のメッセージの窓
+  const u = Math.min(W, H), x = W * 0.04, w = W * 0.92, h = px * 4.1, y = H - h - u * 0.05; rpgWin(x, y, w, h, b);
+  const mc = mk(4, 4).getContext('2d'); mc.font = '16px "DotGothic16", monospace'; const full = lines.map(l => Array.isArray(l) ? l[1] : l), wf = Math.max(1, ...full.map(l => mc.measureText(l).width + 2)), fit = Math.min(px, (w - px * 2.2) / wf * 16);
+  lines.forEach((l, i) => dotText(Array.isArray(l) ? l[0] : l, x + px * 1.1, y + px * 0.75 + i * px * 1.35, fit, '#ffffff', 'left', w - px * 2.2));
+  if (tri && Math.floor(lt * 2.5) % 2 === 0) dotText('▼', x + w - px * 1.2, y + h - px * 1.05, px * 0.7, '#ffffff', 'center');
+  return y;
+};
+const rpgSeq = (seq, lt) => { let t0 = 0; for (let i = 0; i < seq.length; i++) { const d = seq[i][1]; if (lt < t0 + d || i === seq.length - 1) return { i, t0, l: lt - t0 }; t0 += d; } };
 const applyFx = (t, W, H) => {
   for (const f of P.fxs) {
     if (t < f.s || t >= f.s + f.d) continue;
@@ -557,6 +588,50 @@ const applyFx = (t, W, H) => {
       const b = Math.max(2, Math.round(W / 150)), x0 = W * 0.06, y0 = H * 0.06, bw = W * 0.4, bh = b * 6, hp = Math.max(0.08, 1 - (lt / Math.max(1, f.d)) * 0.85), col = hp > 0.5 ? '#5ad17a' : hp > 0.25 ? '#ffd23a' : '#ff3b5c';
       octx.save(); octx.globalAlpha = env; octx.fillStyle = '#fff'; octx.fillRect(x0 - b * 2, y0 - b * 2, bw + b * 4, bh + b * 4); octx.fillStyle = '#17161b'; octx.fillRect(x0 - b, y0 - b, bw + b * 2, bh + b * 2); octx.fillStyle = col; octx.fillRect(x0, y0, Math.round(bw * hp / b) * b, bh); octx.fillStyle = 'rgba(255,255,255,.35)'; octx.fillRect(x0, y0, Math.round(bw * hp / b) * b, b * 2); octx.restore();
       octx.save(); octx.globalAlpha = env; pw(W, H, 'HP', '#ffffff', (x0 + bw + b * 4) / W + 0.06, (y0 + bh / 2) / H, 0.06); octx.restore();
+    }
+    else if (f.k.startsWith('rpg')) {
+      const u = Math.min(W, H), b = Math.max(2, Math.round(u / 160)), px = u * 0.062, nm = f.name || 'ゆうしゃ';
+      octx.save(); octx.globalAlpha = Math.min(1, lt / 0.12, rem / 0.12);
+      const status = (x, y, w) => { rpgWin(x, y, w, px * 5.2, b); dotText(nm, x + w / 2, y + px * 0.7, px, '#ffffff', 'center', w - px * 1.2); octx.fillStyle = '#fff'; octx.fillRect(x + 2 * b, y + px * 2.1, w - 4 * b, b);
+        const lv = f.k === 'rpglvup' && lt > 2.2 ? 6 : 5; [['H', 34 - (f.k === 'rpgbattle' && lt > 3.2 ? 8 : 0)], ['M', 12], ['Lv', lv]].forEach(([a, v], i) => { dotText(a, x + px * 0.8, y + px * (2.5 + i * 0.85) , px * 0.85); dotText(String(v), x + w - px * 0.8, y + px * (2.5 + i * 0.85), px * 0.85, '#ffffff', 'right'); }); };
+      if (f.k === 'rpgbattle') {
+        status(W * 0.04, u * 0.05, Math.max(px * 6.5, W * 0.3));
+        const sq = rpgSeq([['まものの むれが あらわれた！', 1.8], [`${nm}は どうする？`, 99]], lt), msgY = rpgMsg(W, H, [[typed(sq.i ? `${nm}は どうする？` : 'まものの むれが あらわれた！', 0, sq.l), 'まものの むれが あらわれた！']], lt, b, px, sq.i === 0);
+        if (sq.i) { const cw = Math.max(px * 11, W * 0.62), ch = px * 3.7, cx = W * 0.04, cy = msgY - ch - u * 0.02, cmd = ['たたかう', 'まほう', 'どうぐ', 'にげる'], cur = Math.floor(sq.l / 0.9) % 4; rpgWin(cx, cy, cw, ch, b);
+          cmd.forEach((c, i) => { const xx = cx + px * 1.6 + (i >> 1) * cw * 0.48, yy = cy + px * 0.7 + (i & 1) * px * 1.35; dotText(c, xx, yy, px, '#ffffff', 'left', cw * 0.46); if (i === cur && Math.floor(lt * 3) % 3) dotText('▶', xx - px * 1.05, yy, px); }); }
+      }
+      else if (f.k === 'rpgattack') {
+        const sq = rpgSeq([[`${nm}の こうげき！`, 1.2], ['ずばっ！', 0.5], ['まものに 32の ダメージ！', 99]], lt);
+        if (sq.i === 1) { const dx = (rnd(Math.floor(lt * 30)) - 0.5) * W * 0.05 * k; octx.drawImage(tmp, dx, 0); if (sq.l < 0.15 && Math.floor(sq.l * 30) % 2 === 0) { octx.fillStyle = '#fff'; octx.fillRect(0, 0, W, H); } const L = u * 0.5, e = Math.min(1, sq.l / 0.15); octx.strokeStyle = '#fff'; octx.lineWidth = b * 2; octx.beginPath(); octx.moveTo(W / 2 + L / 2, H * 0.3); octx.lineTo(W / 2 + L / 2 - L * e, H * 0.3 + L * e); octx.stroke(); }
+        status(W * 0.04, u * 0.05, Math.max(px * 6.5, W * 0.3));
+        rpgMsg(W, H, sq.i === 2 ? [`${nm}の こうげき！`, [typed('まものに 32の ダメージ！', 0, sq.l), 'まものに 32の ダメージ！']] : [[typed(`${nm}の こうげき！`, 0, sq.i ? 9 : sq.l), 'まものに 32の ダメージ！']], lt, b, px, sq.i === 2);
+      }
+      else if (f.k === 'rpglvup') {
+        const sq = rpgSeq([['まものを やっつけた！', 1.4], ['けいけんちを 120 かくとく！', 1.0], ['lv', 99]], lt);
+        if (sq.i === 2) { const sb = Math.max(3, Math.round(W / 110)); for (let i = 0; i < 10; i++) { const on = Math.sin(lt * 5 + i * 2); if (on > 0) sprite(octx, SPR.star, rnd(i) * W, rnd(i + 30) * H * 0.6, sb, i % 2 ? '#ffe14a' : '#ffffff'); } }
+        status(W * 0.04, u * 0.05, Math.max(px * 6.5, W * 0.3));
+        const L = [['まものを やっつけた！'], ['まものを やっつけた！', 'けいけんちを 120 かくとく！'], [`${nm}は レベルが あがった！`, 'ちからが 2 あがった！']][sq.i];
+        rpgMsg(W, H, L.map((l, i) => i === L.length - 1 ? [typed(l, 0, sq.l), l] : l), lt, b, px, sq.l > 1.5);
+      }
+      else if (f.k === 'rpgstatus') {
+        const w = Math.max(px * 10, W * 0.62), x = (W - w) / 2, y = H * 0.12, rows = [['なまえ', nm], ['レベル', '5'], ['HP', '34/34'], ['MP', '12/12'], ['ちから', '18'], ['すばやさ', '11'], ['ゴールド', '250']], h = px * (1.6 + rows.length * 1.35);
+        const n = Math.min(rows.length, Math.floor(lt / 0.12) + 1); rpgWin(x, y, w, h, b);
+        rows.slice(0, n).forEach(([a, v], i) => { dotText(a, x + px * 1.1, y + px * 0.8 + i * px * 1.35, px); dotText(v, x + w - px * 1.1, y + px * 0.8 + i * px * 1.35, px, '#ffffff', 'right', w * 0.5); });
+      }
+      else if (f.k === 'rpgtalk') {
+        const all = String(f.txt || 'ここは はじまりの むら です。\nゆっくり していってね！').split('\n').slice(0, 2); let rest = lt, out2 = [];
+        for (const l of all) { const n = Math.floor(rest * 12); out2.push(l.slice(0, Math.max(0, n))); rest -= l.length / 12 + 0.3; if (rest < 0) break; }
+        rpgMsg(W, H, out2.map((l, i) => [l, all[i]]).concat(all.slice(out2.length).map(l => ['', l])), lt, b, px, rest > 0);
+      }
+      else if (f.k === 'rpgtreasure') {
+        const sb = Math.max(4, Math.round(W / 70)), op = lt > 0.8;
+        sprite(octx, op ? ['.OOOOOO.', 'O......O', 'OOOOOOOO', 'OYYWWYYO', 'OYYWWYYO', 'OYYYYYYO', 'OOOOOOOO'] : SPR.chest, W / 2, H * 0.45, sb, '#ffd23a');
+        if (op) { octx.globalAlpha *= 0.8; sprite(octx, SPR.star, W / 2, H * (0.42 - Math.min(1, (lt - 0.8) / 0.5) * 0.1), sb * 0.9, '#ffe14a'); octx.globalAlpha = Math.min(1, lt / 0.12, rem / 0.12); }
+        const sq = rpgSeq([[`${nm}は たからばこを あけた！`, 1.6], ['x', 99]], lt);
+        const got = `${(f.txt || 'ひかる いし').split('\n')[0]}を 手に入れた！`, op1 = `${nm}は たからばこを あけた！`;
+        rpgMsg(W, H, sq.i ? [op1, [typed(got, 0, sq.l), got]] : [[typed(op1, 0, sq.l), op1], ['', got]], lt, b, px, sq.i === 1);
+      }
+      octx.restore();
     }
     else if (f.k === 'mono') { octx.save(); octx.globalCompositeOperation = 'saturation'; octx.globalAlpha = k; octx.fillStyle = '#808080'; octx.fillRect(0, 0, W, H); octx.restore(); }
   }
@@ -942,17 +1017,17 @@ const drawTools = () => {
     else h += TB('color', '🎨', '色') + TB('cardtext', 'Aa', '文字をのせる');
     h += TB('trans', '⧓', '切りかえ') + (x.k !== 'c' ? TB('replace', '⇄', '差し替え') : '') + TB('stcopy', '🖌', '見た目コピー') + (S.style ? TB('stpaste', '🖍', '見た目貼る') : '') + TB('left', '←', '前へ') + TB('right', '→', '後ろへ') + TB('first', '⇤', 'いちばん前') + TB('last', '⇥', 'いちばん後ろ') + TB('jump', '⏮', 'はじめへ') + TB('dup', '⧉', '複製') + TB('copy', '⎘', 'コピー') + TB('del', '🗑', '削除', 'danger');
   } else if (S.sel.k === 't') h = TB('close', '✕', 'とじる', 'close') + TB('tedit', '✎', '編集') + TB('ttpl', '★', 'テンプレ') + TB('tfont', 'あ', '字体') + TB('tstyle', '🎨', '色・飾り') + TB('tanim', '✧', '動き') + TB('ttime', '⏱', '時間') + TB('tcenter', '⊕', '真ん中へ') + TB('tclip', '▭', 'この場面だけ') + TB('tfull', '↔', '最後まで') + TB('tfront', '⬆', 'いちばん上') + TB('tsplit', '✂', '分割') + TB('jump', '⏮', 'はじめへ') + TB('tdup', '⧉', '複製') + TB('copy', '⎘', 'コピー') + TB('tdel', '🗑', '削除', 'danger');
-  else if (S.sel.k === 'f') h = TB('close', '✕', 'とじる', 'close') + TB('ftype', '✨', '種類') + TB('famt', '◑', '強さ') + TB('ftime', '⏱', '時間') + TB('fplay', '▶', '見てみる') + TB('tclip', '▭', 'この場面だけ') + TB('tfull', '↔', '全体に') + TB('tsplit', '✂', '分割') + TB('jump', '⏮', 'はじめへ') + TB('fdup', '⧉', '複製') + TB('copy', '⎘', 'コピー') + TB('fdel', '🗑', '削除', 'danger');
+  else if (S.sel.k === 'f') h = TB('close', '✕', 'とじる', 'close') + TB('ftype', '✨', '種類') + TB('famt', '◑', '強さ') + TB('ftime', '⏱', '時間') + (x.k.startsWith('rpg') ? TB('frpg', '✎', '名前・文字') : '') + TB('fplay', '▶', '見てみる') + TB('tclip', '▭', 'この場面だけ') + TB('tfull', '↔', '全体に') + TB('tsplit', '✂', '分割') + TB('jump', '⏮', 'はじめへ') + TB('fdup', '⧉', '複製') + TB('copy', '⎘', 'コピー') + TB('fdel', '🗑', '削除', 'danger');
   else h = TB('close', '✕', 'とじる', 'close') + TB('avol', '🔊', '音量') + TB('afade', '◢', 'フェード') + TB('atime', '⏱', '位置・長さ') + TB('asplit', '✂', '分割') + TB('afull', '↔', '動画に合わせる') + TB('jump', '⏮', 'はじめへ') + TB('adup', '⧉', '複製') + TB('copy', '⎘', 'コピー') + TB('adel', '🗑', '削除', 'danger');
   $('#tools').innerHTML = h; drawQbar(x);
 };
 /* 選んだときに画面の上に出る「すぐ使う」ボタン */
 const QK = { c: ['del', 'dup', 'split'], t: ['tdel', 'tdup', 'tsplit'], f: ['fdel', 'fdup', 'tsplit'], a: ['adel', 'adup', 'asplit'] };
 const drawQbar = x => {
-  const q = $('#qbar'); if (!x) { q.classList.remove('on'); return; }
+  const q = $('#qbar'); if (!x) { if (q.classList.contains('on')) { q.classList.remove('on'); fitOut(); } return; }
   const [d, u, sp] = QK[S.sel.k];
   q.innerHTML = `<button data-k="${d}" class="danger">🗑 削除</button><button data-k="${u}">⧉ 複製</button><button data-k="${sp}">✂ 分割</button><button data-k="copy">⎘ コピー</button><button data-k="close" class="x">✕</button>`;
-  q.classList.add('on');
+  q.classList.add('on'); fitOut();
 };
 $('#qbar').addEventListener('pointerdown', e => e.stopPropagation());
 $('#qbar').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && TOOLS[b.dataset.k]) { if (E.playing) pause(); TOOLS[b.dataset.k](findSel()); } });
@@ -1000,6 +1075,7 @@ const TOOLS = {
   famt: f => openSheet(`<div class="sh">強さ</div>${slider('a', FXN[f.k], Math.round((f.amt ?? 0.7) * 100), 10, 100, 1, '%')}`, { a: v => { f.amt = v / 100; E.dirty = true; }, aEnd: () => { commit(); previewRange(f.s, f.d); } }, { low: true }),
   ftime: f => timeSheet(f, 'f'),
   fplay: f => previewRange(f.s, f.d),
+  frpg: f => openSheet(`<div class="sh">名前・文字</div><p class="note">なまえ(6文字くらいまで)</p><textarea class="tx" id="rpN" style="min-height:44px">${esc(f.name || 'ゆうしゃ')}</textarea>${f.k === 'rpgtalk' || f.k === 'rpgtreasure' ? `<p class="note">${f.k === 'rpgtalk' ? 'しゃべる文字(2行まで)' : '手に入れたもの'}</p><textarea class="tx" id="rpT">${esc(f.txt || (f.k === 'rpgtalk' ? 'ここは はじまりの むら です。\nゆっくり していってね！' : 'ひかる いし'))}</textarea>` : ''}<button class="btn" data-a="ok">きめる</button>`, { ok: () => { f.name = $('#rpN').value.trim().slice(0, 10) || 'ゆうしゃ'; if ($('#rpT')) f.txt = $('#rpT').value.trim(); closeSheet(); commit(); previewRange(f.s, f.d); } }),
   fdup: f => { const n = { ...f, id: uid(), s: Math.min(f.s + f.d, Math.max(0, total() - 0.3)) }; P.fxs.push(n); S.sel = { k: 'f', id: n.id }; commit(); refresh(); },
   fdel: f => { P.fxs = P.fxs.filter(x => x !== f); S.sel = null; commit(); refresh(); delToast(); },
   tdup: T => { const n = { ...T, id: uid(), s: Math.min(T.s + T.d, Math.max(0, total() - 0.5)) }; P.texts.push(n); S.sel = { k: 't', id: n.id }; commit(); refresh(); },
@@ -1152,7 +1228,7 @@ const fxSheet = f => {
   if (total() <= 0) return toast('まず動画か写真を入れてください');
   openSheet(`<div class="sh">${f ? 'エフェクトの種類' : 'エフェクトを入れる'}</div>${FXG.map(([gk, gn]) => `<p class="gh">${gn}</p><div class="fxg">${FXS.filter(x => x[3] === gk).map(([k, n, ic]) => `<button data-a="k" data-v="${k}" class="${f && f.k === k ? 'on' : ''}"><b>${ic}</b>${n}</button>`).join('')}</div>`).join('')}<p class="note">${f ? 'えらぶと、その部分を再生して見せます。' : '白い線の所から2秒入ります。タイムラインの「効果」の段で、黄色の端を動かして長さを変えられます。'}</p>`, {
     k: v => {
-      if (f) { f.k = v; } else { const T = total(), s0 = clamp(E.t, 0, Math.max(0, T - 0.5)); f = { id: uid(), k: v, s: s0, d: Math.min(2, Math.max(0.5, T - s0)), amt: 0.7 }; P.fxs.push(f); }
+      if (f) { f.k = v; } else { const T = total(), s0 = clamp(E.t, 0, Math.max(0, T - 0.5)); f = { id: uid(), k: v, s: s0, d: Math.min(v.startsWith('rpg') ? 5 : 2, Math.max(0.5, T - s0)), amt: 0.7 }; P.fxs.push(f); }
       S.sel = { k: 'f', id: f.id }; commit(); refresh(); sheetIn.querySelectorAll('.fxg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); previewRange(f.s, f.d);
     },
   }, { low: true });

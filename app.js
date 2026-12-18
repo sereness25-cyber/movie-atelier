@@ -166,6 +166,7 @@ const audOf = a => {
 };
 const ensureMedia = async () => {
   for (const c of P.clips) { if (c.b) await urlOf(c.b); if (c.k === 'i') await loadImg(c.b); if (c.pop) { await loadImg(c.pop.fg); await loadImg(c.pop.bg); } }
+  for (const f of P.fxs) for (const b of Object.values(f.tiles || {})) await loadImg(b);
   for (const a of P.auds) await urlOf(a.b);
   for (const c of P.clips) if (c.k === 'v') { const v = vidOf(c); if (!v.src) v.src = URLS.get(c.b); }
   for (const a of P.auds) audOf(a);
@@ -425,7 +426,7 @@ const fgHud = (W, H, f, p1, p2, lt, o = {}) => {
   if (o.timer !== false) { const tm = String(o.timer ?? Math.max(0, 99 - Math.floor(lt))).padStart(2, '0'); outText(tm, cx, y - b * 3, u * 0.08, '#ffffff', 'center', gap * 1.7); }
 };
 const FXH = new Map(); let EDF = null;   // エフェクトの文字の場所 / 直しているエフェクトの文字
-const gsOpts = (f, hits) => ({ name: f.name, txt: f.txt, txt2: f.txt2 ?? (f.k.startsWith('fg') && f.k !== 'fgspecial' ? f.txt : undefined), ov: f.ov, photo: tmp, hits, hide: EDF && EDF.f === f ? EDF.key : undefined });
+const gsOpts = (f, hits) => ({ name: f.name, txt: f.txt, txt2: f.txt2 ?? (f.k.startsWith('fg') && f.k !== 'fgspecial' ? f.txt : undefined), ov: f.ov, sel: f.sel, tiles: f.tiles && Object.fromEntries(Object.entries(f.tiles).map(([i, b]) => [i, IMGS.get(b)])), photo: tmp, hits, hide: EDF && EDF.f === f ? EDF.key : undefined });
 const applyFx = (t, W, H) => {
   for (const f of P.fxs) {
     if (t < f.s || t >= f.s + f.d) continue;
@@ -1252,6 +1253,21 @@ const textEditInline = (T, isNew) => {
     },
   });
 };
+// セレクト画面: 枠をタップ → カーソル移動 / 同じ枠をもう一度 → 絵を変える
+const fxTileTap = (f, h) => {
+  const i = h.tile;
+  if (!h.portrait && i !== (f.sel | 0)) { f.sel = i; E.dirty = true; commit(); return hint('もう一度タップすると、この枠の絵を変えられます'); }
+  const pick = () => pickFiles('#fileImg').then(async fs => {
+    const fl = fs.find(x => x.type.startsWith('image/')); if (!fl) return;
+    const b = await saveBlob(fl); if (!(await loadImg(b))) return toast('写真を読みこめませんでした');
+    f.tiles = { ...(f.tiles || {}), [i]: b }; f.sel = i; E.dirty = true; commit(); refresh(); hint('名前をタップすると、この枠の名前も変えられます');
+  });
+  if (!(f.tiles && f.tiles[i])) return pick();
+  actions(`${i + 1}番の枠`, [
+    { n: '絵を変える', sub: '端末の写真からえらぶ', f: pick },
+    { n: '元の写真にもどす', f: () => { const t = { ...f.tiles }; delete t[i]; f.tiles = t; E.dirty = true; commit(); refresh(); } },
+  ]);
+};
 const editFxInline = (f, h) => {
   const snap = JSON.stringify({ name: f.name, txt: f.txt, txt2: f.txt2, ov: f.ov });
   EDF = { f, key: h.key }; E.dirty = true;
@@ -1340,7 +1356,7 @@ window.addEventListener('pointermove', e => {
 }, { passive: false });
 let fxTap = null;
 const endPtr = e => {
-  if (fxTap) { const ft = fxTap; fxTap = null; PTR.delete(e.pointerId); if (e.type === 'pointerup' && Math.hypot(e.clientX - ft.x, e.clientY - ft.y) < 10) editFxInline(ft.f, ft.h); return; }
+  if (fxTap) { const ft = fxTap; fxTap = null; PTR.delete(e.pointerId); if (e.type === 'pointerup' && Math.hypot(e.clientX - ft.x, e.clientY - ft.y) < 10) (ft.h.tile != null ? fxTileTap(ft.f, ft.h) : editFxInline(ft.f, ft.h)); return; }
   if (drag && drag.mode === 'move' && drag.was && e.type === 'pointerup' && PTR.size === 1 && Math.abs(drag.T.x - drag.tx) < 0.002 && Math.abs(drag.T.y - drag.ty) < 0.002) { const T = drag.T; drag = null; PTR.delete(e.pointerId); guides(false, false); return textEditInline(T); }
   PTR.delete(e.pointerId); if (drag && (drag.mode !== 'pinch' || PTR.size === 0)) { drag = null; guides(false, false); commit(); } else if (drag && drag.mode === 'pinch' && PTR.size === 1) { /* 1本残ったら何もしない */ } };
 window.addEventListener('pointerup', endPtr); window.addEventListener('pointercancel', endPtr);
@@ -1530,7 +1546,7 @@ const projMenu = p => actions(p.name, [
   { n: '削除', danger: true, f: async () => { if (!(await confirmAsk(`「${p.name}」を削除しますか？`, '削除する'))) return; await DB.del('projects', p.id); await cleanBlobs(); drawHome(); } },
 ]);
 const cleanBlobs = async () => {
-  const ps = await DB.all('projects'), used = new Set(); ps.forEach(p => { p.clips.forEach(c => { if (c.b) used.add(c.b); if (c.pop) { used.add(c.pop.fg); used.add(c.pop.bg); } }); p.auds.forEach(a => used.add(a.b)); });
+  const ps = await DB.all('projects'), used = new Set(); ps.forEach(p => { p.clips.forEach(c => { if (c.b) used.add(c.b); if (c.pop) { used.add(c.pop.fg); used.add(c.pop.bg); } }); p.auds.forEach(a => used.add(a.b)); (p.fxs || []).forEach(f => Object.values(f.tiles || {}).forEach(b => used.add(b))); });
   const bs = await DB.all('blobs'); for (const b of bs) if (!used.has(b.id)) { await DB.del('blobs', b.id); const u = URLS.get(b.id); if (u) { URL.revokeObjectURL(u); URLS.delete(b.id); } IMGS.delete(b.id); }
 };
 const newProject = (name, ratio = '9:16') => { const [w, h] = RATIOS[ratio]; return { id: uid(), name, ratio, w, h, clips: [], texts: [], auds: [], fxs: [], mute: false, created: Date.now(), updated: Date.now() }; };

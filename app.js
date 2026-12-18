@@ -839,19 +839,34 @@ document.querySelectorAll('.zoom button').forEach(b => b.onclick = () => { S.pps
 const TB = (k, icon, n, cls = '') => `<button class="tb ${cls}" data-k="${k}"><b>${icon}</b>${n}</button>`;
 const drawTools = () => {
   const x = findSel(); let h = '';
-  if (!x) h = TB('add', '＋', '追加') + TB('text', 'Aa', '文字') + TB('fx', '✨', 'エフェクト') + TB('music', '♪', '音楽') + TB('bgm', '✦', 'おまかせ曲') + TB('rec', '🎙', '録音') + TB('card', '▭', '色の画面') + TB('allf', '◐', '全体の色') + TB('mute', P && P.mute ? '🔇' : '🔊', '元の音');
+  if (!x) h = TB('add', '＋', '追加') + TB('text', 'Aa', '文字') + TB('fx', '✨', 'エフェクト') + TB('music', '♪', '音楽') + TB('bgm', '✦', 'おまかせ曲') + TB('rec', '🎙', '録音') + TB('card', '▭', '色の画面') + TB('allf', '◐', '全体の色') + TB('mute', P && P.mute ? '🔇' : '🔊', '元の音') + (S.clipb ? TB('paste', '📋', '貼り付け') : '');
   else if (S.sel.k === 'c') {
     h = TB('close', '✕', 'とじる', 'close') + TB('split', '✂', '分割') + TB('trim', '⇤⇥', x.k === 'v' ? 'カット' : '長さ');
-    if (x.k === 'v') h += TB('speed', '⏩', '速さ') + TB('vol', '🔊', '音量');
+    if (x.k === 'v') h += TB('speed', '⏩', '速さ') + TB('vol', '🔊', '音量') + TB('freeze', '📸', '静止画に') + TB('detach', '🎵', '音を分ける');
     if (x.k === 'i') h += TB('flowed', '〰', '流れる写真') + TB('pop', '⛰', '飛び出す');
     if (x.k !== 'c') h += TB('filter', '◐', 'フィルター') + TB('adj', '☀', '調整') + TB('motion', '⤢', '動き') + TB('view', '▣', '表示');
     else h += TB('color', '🎨', '色') + TB('cardtext', 'Aa', '文字をのせる');
-    h += TB('trans', '⧓', '切りかえ') + TB('left', '←', '前へ') + TB('right', '→', '後ろへ') + TB('dup', '⧉', '複製') + TB('del', '🗑', '削除', 'danger');
-  } else if (S.sel.k === 't') h = TB('close', '✕', 'とじる', 'close') + TB('tedit', '✎', '編集') + TB('ttpl', '★', 'テンプレ') + TB('tfont', 'あ', '字体') + TB('tstyle', '🎨', '色・飾り') + TB('tanim', '✧', '動き') + TB('ttime', '⏱', '時間') + TB('tdup', '⧉', '複製') + TB('tdel', '🗑', '削除', 'danger');
-  else if (S.sel.k === 'f') h = TB('close', '✕', 'とじる', 'close') + TB('ftype', '✨', '種類') + TB('famt', '◑', '強さ') + TB('ftime', '⏱', '時間') + TB('fplay', '▶', '見てみる') + TB('fdup', '⧉', '複製') + TB('fdel', '🗑', '削除', 'danger');
-  else h = TB('close', '✕', 'とじる', 'close') + TB('avol', '🔊', '音量') + TB('afade', '◢', 'フェード') + TB('atime', '⏱', '位置・長さ') + TB('asplit', '✂', '分割') + TB('adel', '🗑', '削除', 'danger');
-  $('#tools').innerHTML = h;
+    h += TB('trans', '⧓', '切りかえ') + (x.k !== 'c' ? TB('replace', '⇄', '差し替え') : '') + TB('stcopy', '🖌', '見た目コピー') + (S.style ? TB('stpaste', '🖍', '見た目貼る') : '') + TB('left', '←', '前へ') + TB('right', '→', '後ろへ') + TB('first', '⇤', 'いちばん前') + TB('last', '⇥', 'いちばん後ろ') + TB('jump', '⏮', 'はじめへ') + TB('dup', '⧉', '複製') + TB('copy', '⎘', 'コピー') + TB('del', '🗑', '削除', 'danger');
+  } else if (S.sel.k === 't') h = TB('close', '✕', 'とじる', 'close') + TB('tedit', '✎', '編集') + TB('ttpl', '★', 'テンプレ') + TB('tfont', 'あ', '字体') + TB('tstyle', '🎨', '色・飾り') + TB('tanim', '✧', '動き') + TB('ttime', '⏱', '時間') + TB('tcenter', '⊕', '真ん中へ') + TB('tclip', '▭', 'この場面だけ') + TB('tfull', '↔', '最後まで') + TB('tfront', '⬆', 'いちばん上') + TB('tsplit', '✂', '分割') + TB('jump', '⏮', 'はじめへ') + TB('tdup', '⧉', '複製') + TB('copy', '⎘', 'コピー') + TB('tdel', '🗑', '削除', 'danger');
+  else if (S.sel.k === 'f') h = TB('close', '✕', 'とじる', 'close') + TB('ftype', '✨', '種類') + TB('famt', '◑', '強さ') + TB('ftime', '⏱', '時間') + TB('fplay', '▶', '見てみる') + TB('tclip', '▭', 'この場面だけ') + TB('tfull', '↔', '全体に') + TB('tsplit', '✂', '分割') + TB('jump', '⏮', 'はじめへ') + TB('fdup', '⧉', '複製') + TB('copy', '⎘', 'コピー') + TB('fdel', '🗑', '削除', 'danger');
+  else h = TB('close', '✕', 'とじる', 'close') + TB('avol', '🔊', '音量') + TB('afade', '◢', 'フェード') + TB('atime', '⏱', '位置・長さ') + TB('asplit', '✂', '分割') + TB('afull', '↔', '動画に合わせる') + TB('jump', '⏮', 'はじめへ') + TB('adup', '⧉', '複製') + TB('copy', '⎘', 'コピー') + TB('adel', '🗑', '削除', 'danger');
+  $('#tools').innerHTML = h; drawQbar(x);
 };
+/* 選んだときに画面の上に出る「すぐ使う」ボタン */
+const QK = { c: ['del', 'dup', 'split'], t: ['tdel', 'tdup', 'tsplit'], f: ['fdel', 'fdup', 'tsplit'], a: ['adel', 'adup', 'asplit'] };
+const drawQbar = x => {
+  const q = $('#qbar'); if (!x) { q.classList.remove('on'); return; }
+  const [d, u, sp] = QK[S.sel.k];
+  q.innerHTML = `<button data-k="${d}" class="danger">🗑 削除</button><button data-k="${u}">⧉ 複製</button><button data-k="${sp}">✂ 分割</button><button data-k="copy">⎘ コピー</button><button data-k="close" class="x">✕</button>`;
+  q.classList.add('on');
+};
+$('#qbar').addEventListener('pointerdown', e => e.stopPropagation());
+$('#qbar').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && TOOLS[b.dataset.k]) { if (E.playing) pause(); TOOLS[b.dataset.k](findSel()); } });
+window.addEventListener('keydown', e => {
+  if (!P || !$('#editor').classList.contains('on') || /INPUT|TEXTAREA/.test(document.activeElement.tagName) || $('#sheet').classList.contains('on')) return;
+  const x = findSel(); if (!x) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); TOOLS[QK[S.sel.k][0]](x); }
+});
 const fitOut = () => { const st = $('#stage'), w = st.clientWidth - 8, h = st.clientHeight - 8, k = Math.min(w / out.width, h / out.height); out.style.width = Math.floor(out.width * k) + 'px'; out.style.height = Math.floor(out.height * k) + 'px'; };
 const refresh = () => { fitOut(); drawTL(); drawTools(); E.dirty = true; showTime(); $('#ratioBtn').textContent = P.ratio; };
 $('#tools').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b && TOOLS[b.dataset.k]) { if (E.playing) pause(); TOOLS[b.dataset.k](findSel()); } });
@@ -881,7 +896,7 @@ const TOOLS = {
   trans: c => transSheet(c),
   left: c => moveClip(c, -1), right: c => moveClip(c, 1),
   dup: c => { const n = JSON.parse(JSON.stringify(c)); n.id = uid(); P.clips.splice(P.clips.indexOf(c) + 1, 0, n); vidCopy(n); S.sel = { k: 'c', id: n.id }; commit(); refresh(); toast('複製しました'); },
-  del: c => { P.clips = P.clips.filter(x => x !== c); S.sel = null; ensureMedia(); commit(); refresh(); seek(E.t); },
+  del: c => { P.clips = P.clips.filter(x => x !== c); S.sel = null; ensureMedia(); commit(); refresh(); seek(Math.min(E.t, total())); delToast(); },
   tedit: T => textEdit(T), tfont: T => fontSheet(T), tstyle: T => tstyleSheet(T),
   tanim: T => openSheet(`<div class="sh">出かたの動き</div>${chips('a', TANIMS, T.an)}`, { a: v => { T.an = v; commit(); seek(T.s); play(); setTimeout(() => { if (E.t > T.s + 1.2) pause(); }, 1300); TOOLS.tanim(T); } }, { low: true }),
   ttime: T => timeSheet(T, 't'),
@@ -892,16 +907,75 @@ const TOOLS = {
   ftime: f => timeSheet(f, 'f'),
   fplay: f => previewRange(f.s, f.d),
   fdup: f => { const n = { ...f, id: uid(), s: Math.min(f.s + f.d, Math.max(0, total() - 0.3)) }; P.fxs.push(n); S.sel = { k: 'f', id: n.id }; commit(); refresh(); },
-  fdel: f => { P.fxs = P.fxs.filter(x => x !== f); S.sel = null; commit(); refresh(); },
+  fdel: f => { P.fxs = P.fxs.filter(x => x !== f); S.sel = null; commit(); refresh(); delToast(); },
   tdup: T => { const n = { ...T, id: uid(), s: Math.min(T.s + T.d, Math.max(0, total() - 0.5)) }; P.texts.push(n); S.sel = { k: 't', id: n.id }; commit(); refresh(); },
-  tdel: T => { P.texts = P.texts.filter(x => x !== T); S.sel = null; commit(); refresh(); },
+  tdel: T => { P.texts = P.texts.filter(x => x !== T); S.sel = null; commit(); refresh(); delToast(); },
   avol: a => openSheet(`<div class="sh">音量</div>${slider('v', a.rec ? '声' : '曲', Math.round(a.vol * 100), 0, 200, 1, '%')}<p class="note">動画の元の音の大きさは、動画をえらんで「音量」で変えられます。</p>`, { v: v => { a.vol = v / 100; }, vEnd: () => commit() }, { low: true }),
   afade: a => openSheet(`<div class="sh">フェード(だんだん)</div>${slider('i', 'はじめ', a.fi, 0, 5, 0.1, 's')}${slider('o', 'おわり', a.fo, 0, 5, 0.1, 's')}`, { i: v => { a.fi = +v; }, o: v => { a.fo = +v; }, iEnd: () => commit(), oEnd: () => commit() }, { low: true }),
   atime: a => timeSheet(a, 'a'),
   asplit: a => { const at = E.t - a.s; if (at < 0.2 || at > a.d - 0.2) return toast('分けたい所に白い線を合わせてください'); const n = { ...a, id: uid(), s: E.t, off: a.off + at, d: a.d - at }; a.d = at; P.auds.push(n); ensureMedia(); commit(); refresh(); toast('分けました'); },
-  adel: a => { P.auds = P.auds.filter(x => x !== a); S.sel = null; ensureMedia(); commit(); refresh(); },
+  adel: a => { P.auds = P.auds.filter(x => x !== a); S.sel = null; ensureMedia(); commit(); refresh(); delToast(); },
 };
 const vidCopy = c => { if (c.k === 'v') vidOf(c); };
+const delToast = () => toast('削除しました\n(左上の ↶ でもどせます)');
+/* 文字・エフェクト・音の共通 */
+const arrOf = k => k === 't' ? P.texts : k === 'f' ? P.fxs : P.auds;
+const selSeg = () => segAt(E.t);
+const MORE = {
+  jump: o => { if (S.sel.k === 'c') { const g = segs().find(x => x.c === o); seek(g.s); } else seek(o.s); follow(); },
+  first: c => { P.clips.splice(P.clips.indexOf(c), 1); P.clips.unshift(c); commit(); refresh(); seek(0); follow(); toast('いちばん前にしました'); },
+  last: c => { P.clips.splice(P.clips.indexOf(c), 1); P.clips.push(c); commit(); refresh(); const g = segs().find(x => x.c === c); seek(g.s); follow(); toast('いちばん後ろにしました'); },
+  copy: o => { S.clipb = { k: S.sel.k, o: JSON.parse(JSON.stringify(o)) }; drawTools(); toast('コピーしました\n何も選んでいない時の「📋貼り付け」で、白い線の所に入れられます'); },
+  paste: () => {
+    const cb = S.clipb; if (!cb) return; const n = JSON.parse(JSON.stringify(cb.o)); n.id = uid();
+    if (cb.k === 'c') { insertClips([n]); vidCopy(n); }
+    else { n.s = clamp(E.t, 0, Math.max(0, total() - 0.3)); arrOf(cb.k).push(n); }
+    S.sel = { k: cb.k, id: n.id }; ensureMedia(); commit(); refresh(); toast('貼り付けました');
+  },
+  stcopy: c => { S.style = { filter: c.filter, adj: JSON.parse(JSON.stringify(c.adj || {})), mo: c.mo, fit: c.fit, bg: c.bg, tr: c.tr }; drawTools(); toast('見た目(フィルター・調整・動き・表示・切りかえ)をコピーしました'); },
+  stpaste: c => actions('見た目を貼る', [
+    { n: 'このクリップに貼る', f: () => { Object.assign(c, JSON.parse(JSON.stringify(S.style))); commit(); refresh(); toast('貼りました'); } },
+    { n: '全部のクリップに貼る', f: () => { P.clips.forEach(x => { if (x.k !== 'c') Object.assign(x, JSON.parse(JSON.stringify(S.style))); }); commit(); refresh(); toast('全部に貼りました'); } },
+  ]),
+  freeze: async c => {
+    const g = segs().find(x => x.c === c); if (E.t < g.s || E.t > g.e) seek(g.s + 0.05);
+    const v = vidOf(c); if (!v.videoWidth) return toast('もう一度ためしてください');
+    busy(true, '静止画にしています…');
+    const k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight)), cv = document.createElement('canvas'); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+    cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.92)), b = await saveBlob(blob), im = await loadImg(b);
+    const n = newClip({ k: 'i', b, dur: 2, th: [imgThumb(im)], aw: im.naturalWidth, ah: im.naturalHeight, filter: c.filter, adj: JSON.parse(JSON.stringify(c.adj || {})), fit: c.fit, bg: c.bg, rot: c.rot, flip: c.flip });
+    const lt = E.t - g.s;
+    if (lt > 0.1 && lt < g.e - g.s - 0.1) { const m = JSON.parse(JSON.stringify(c)); m.id = uid(); m.tr = 'none'; const sp = c.in + lt * c.speed; c.out = sp; m.in = sp; P.clips.splice(P.clips.indexOf(c) + 1, 0, n, m); vidCopy(m); }
+    else P.clips.splice(P.clips.indexOf(c) + (lt < 0.1 ? 0 : 1), 0, n);
+    busy(false); S.sel = { k: 'c', id: n.id }; await ensureMedia(); commit(); refresh(); toast('白い線の所のコマを、2秒の静止画にしました');
+  },
+  detach: c => {
+    if (!c.vol) return toast('この動画の音は、もう消えています');
+    const g = segs().find(x => x.c === c);
+    const a = { id: uid(), b: c.b, name: '動画の音', s: g.s, off: c.in, src: c.src, d: (c.out - c.in), vol: c.vol, fi: 0, fo: 0, rec: false };
+    if (c.speed !== 1) return toast('速さを1xにしてから分けてください');
+    c.vol = 0; P.auds.push(a); S.sel = { k: 'a', id: a.id }; ensureMedia(); commit(); refresh(); toast('動画の音を、下の音のれつに分けました\n音だけ動かしたり、長さを変えたりできます');
+  },
+  replace: async c => {
+    const [f] = await pickFiles('#fileAny'); if (!f) return;
+    const [n] = await importFiles([f]); if (!n) return;
+    const len = clipDur(c), keep = { id: c.id, filter: c.filter, adj: c.adj, tr: c.tr, fit: c.fit, bg: c.bg, rot: c.rot, flip: c.flip };
+    const v = VIDS.get(c.id); if (v) { v.pause(); v.remove(); VIDS.delete(c.id); }
+    for (const k of Object.keys(c)) delete c[k];
+    Object.assign(c, n, keep);
+    if (c.k === 'v') c.out = Math.min(c.src, c.in + len * c.speed); else c.dur = Math.max(0.5, Math.round(len * 10) / 10);
+    await ensureMedia(); commit(); refresh(); seek(E.t); toast('差し替えました(色や切りかえはそのまま)');
+  },
+  tcenter: T => { T.x = 0.5; T.y = 0.5; commit(); E.dirty = true; toast('真ん中にしました'); },
+  tclip: o => { const g = selSeg(); if (!g) return; o.s = g.s; o.d = Math.max(0.3, g.e - g.s); commit(); refresh(); toast('白い線のある場面だけに出します'); },
+  tfull: o => { const T = total(); if (S.sel.k === 'f') { o.s = 0; o.d = Math.max(0.3, T); toast('動画全体にかけました'); } else { o.d = Math.max(0.3, T - o.s); toast('最後まで出します'); } commit(); refresh(); },
+  tfront: T => { P.texts = P.texts.filter(x => x !== T); P.texts.push(T); commit(); E.dirty = true; toast('いちばん上にしました'); },
+  tsplit: o => { const at = E.t - o.s; if (at < 0.15 || at > o.d - 0.15) return toast('分けたい所に白い線を合わせてください'); const n = { ...JSON.parse(JSON.stringify(o)), id: uid(), s: E.t, d: o.d - at }; o.d = at; arrOf(S.sel.k).push(n); S.sel = { k: S.sel.k, id: n.id }; commit(); refresh(); toast('2つに分けました'); },
+  afull: a => { a.s = 0; a.d = Math.max(0.5, Math.min(a.src - a.off, total() || a.src)); commit(); refresh(); toast(a.src - a.off < total() ? '曲が動画より短いので、曲の終わりまでにしました' : '動画の長さに合わせました'); },
+  adup: a => { const n = { ...a, id: uid(), s: a.s + a.d }; P.auds.push(n); ensureMedia(); S.sel = { k: 'a', id: n.id }; commit(); refresh(); toast('後ろに複製しました'); },
+};
+Object.assign(TOOLS, MORE);
 const moveClip = (c, d) => { const i = P.clips.indexOf(c), j = i + d; if (j < 0 || j >= P.clips.length) return toast(d < 0 ? 'いちばん前です' : 'いちばん後ろです'); P.clips.splice(i, 1); P.clips.splice(j, 0, c); commit(); refresh(); const g = segs().find(x => x.c === c); seek(g.s + 0.05); follow(); };
 const splitClip = c => {
   const g = segs().find(x => x.c === c), lt = E.t - g.s;

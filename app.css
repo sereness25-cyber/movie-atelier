@@ -172,3 +172,11 @@ textarea.tx{width:100%;min-height:76px;border-radius:12px;border:1px solid var(-
 #feOv{position:absolute;left:0;top:0;touch-action:none}
 #feTools{padding:8px 14px calc(var(--sa-b) + 10px);border-top:1px solid var(--line)}
 .fet{font-size:15px}
+
+/* 選んだ時のすぐ使うボタン */
+#qbar{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:none;gap:2px;padding:3px;border-radius:999px;background:rgba(30,29,36,.94);box-shadow:0 4px 14px rgba(0,0,0,.5);z-index:6;white-space:nowrap}
+#qbar.on{display:flex}
+#qbar button{padding:7px 11px;border-radius:999px;font-size:13px;color:#eee}
+#qbar button:active{background:#3a3942}
+#qbar .danger{color:#ff8a9e}
+#qbar .x{color:var(--sub);padding:7px 10px}

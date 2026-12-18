@@ -74,10 +74,14 @@ const TANIMS = [['none', 'なし'], ['fade', 'ふわっと'], ['pop', 'ポン'],
 const COLORS = ['#ffffff', '#17161b', '#ff5a7a', '#ffb35a', '#ffe14a', '#5ad17a', '#4ac7ff', '#6f7bff', '#b88cff', '#ff9ad5'];
 const BGS = ['#17161b', '#ffffff', '#ffe1e8', '#fff3c4', '#d8f3e3', '#d6ecff', '#e8defc', 'g:#ff5a7a,#ffb35a', 'g:#6f7bff,#4ac7ff', 'g:#b88cff,#ff9ad5', 'g:#1d2b64,#f8cdda', 'g:#0f2027,#2c5364'];
 const TD = 0.6;   // 切りかえの長さ
-const FXG = [['game', 'ドットゲーム'], ['move', '動き'], ['light', '光・色'], ['part', 'つぶつぶ']];
+const FXG = [['game', 'ゲームの画面'], ['gev', 'ゲームの演出'], ['ghud', 'ゲームの表示'], ['move', '動き'], ['light', '光・色'], ['part', 'つぶつぶ']];
 const FXS = [
   ['pixel', 'ドット化', '▦', 'game'], ['nes', 'ファミコン色', '👾', 'game'], ['gb', 'ゲームボーイ', '▩', 'game'], ['crt', 'ブラウン管', '📺', 'game'], ['pxstar', 'ドットの星', '✚', 'game'], ['pxheart', 'ドットのハート', '♥', 'game'],
-  ['coin', 'コイン', '◎', 'game'], ['lvup', 'レベルアップ', '⬆', 'game'], ['damage', 'ダメージ', '💥', 'game'], ['gameover', 'ゲームオーバー', '☠', 'game'],
+  ['cga', '4色パソコン', '🖥', 'game'], ['redscr', '赤い画面', '🟥', 'game'], ['lcd', '電子ゲーム', '⌚', 'game'], ['warp', 'ワープ', '🌀', 'game'], ['pxsnow', 'ドットの雪', '❆', 'game'], ['pxghost', 'ドットのおばけ', '👻', 'game'],
+  ['coin', 'コイン', '◎', 'gev'], ['lvup', 'レベルアップ', '⬆', 'gev'], ['damage', 'ダメージ', '💥', 'gev'], ['gameover', 'ゲームオーバー', '☠', 'gev'],
+  ['stage', 'ステージ開始', '🚩', 'gev'], ['clear', 'ステージクリア', '🏆', 'gev'], ['fight', 'ファイト!', '🥊', 'gev'], ['ko', 'K.O.', '💫', 'gev'], ['hit', 'こうげき', '⚔', 'gev'], ['combo', 'コンボ', '🔥', 'gev'],
+  ['itemget', 'アイテムゲット', '🎁', 'gev'], ['encounter', 'バトル開始', '⚡', 'gev'], ['pxboom', 'ドット爆発', '✺', 'gev'],
+  ['score', 'スコア', '🕹', 'ghud'], ['life', 'ライフ', '❤', 'ghud'], ['timer', 'タイマー', '⏲', 'ghud'], ['pause', 'ポーズ', '⏸', 'ghud'], ['choice', 'はい/いいえ', '▶', 'ghud'], ['hpbar', 'たいりょく', '▰', 'ghud'],
   ['pulse', 'ズーム', '⦿', 'move'], ['shake', 'ゆれ', '〰', 'move'], ['glitch', 'グリッチ', '▚', 'move'], ['rgb', '色ずれ', '◫', 'move'], ['mirror', '左右対称', '⧓', 'move'],
   ['flash', 'フラッシュ', '✷', 'light'], ['blur', 'ぼかし', '◌', 'light'], ['vhs', 'ビデオ風', '▤', 'light'], ['oldfilm', '古い映画', '🎞', 'light'], ['leak', '光もれ', '☼', 'light'], ['bokeh', '光の玉', '◍', 'light'], ['rainbow', 'にじ色', '🌈', 'light'], ['mono', '白黒', '◐', 'light'], ['nega', 'ネガ', '◑', 'light'],
   ['sparkle', 'キラキラ', '✦', 'part'], ['heart', 'ハート', '♡', 'part'], ['snow', '雪', '❄', 'part'], ['rain', '雨', '☂', 'part'], ['confetti', '紙ふぶき', '🎉', 'part'],
@@ -359,10 +363,18 @@ const GBP = [[15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]], BAYER 
 const SPR = {   // ドットの絵
   heart: ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
   star: ['...X...', '...X...', '.XXXXX.', 'XXXXXXX', '.XXXXX.', '.XX.XX.', 'X.....X'],
+  ghost: ['..XXXX..', '.XXXXXX.', 'XWKXXWKX', 'XWWXXWWX', 'XXXXXXXX', 'XXXXXXXX', 'XXXXXXXX', 'X.XX.XX.'],
+  chest: ['.OOOOOO.', 'OYYYYYYO', 'OOOOOOOO', 'OYYWWYYO', 'OYYWWYYO', 'OYYYYYYO', 'OOOOOOOO'],
   coin: ['.OOOO.', 'OYYYYO', 'OYWYYO', 'OYWYYO', 'OYYYYO', 'OYYYYO', '.OOOO.'],
 };
-const sprite = (ctx, rows, x, y, b, col, sx = 1) => { const pal = { X: col, O: '#7a4a00', Y: '#ffd23a', W: '#fff8c0' }; rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; ctx.fillStyle = pal[ch] || col; const cx = (i - (r.length - 1) / 2) * sx; ctx.fillRect(Math.round(x + cx * b - b * Math.abs(sx) / 2), Math.round(y + (j - rows.length / 2) * b), Math.ceil(b * Math.abs(sx)) + 0.5, b); })); };
+const sprite = (ctx, rows, x, y, b, col, sx = 1) => { const pal = { X: col, O: '#7a4a00', Y: '#ffd23a', W: '#fff8c0', K: '#111' }; rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; ctx.fillStyle = pal[ch] || col; const cx = (i - (r.length - 1) / 2) * sx; ctx.fillRect(Math.round(x + cx * b - b * Math.abs(sx) / 2), Math.round(y + (j - rows.length / 2) * b), Math.ceil(b * Math.abs(sx)) + 0.5, b); })); };
 const bigWord = (W, H, word, color, lt, k, y = 0.45) => { const T = { id: 'fxw', text: word, font: 'Press Start 2P', color, bg: '#17161b', st: 'pixel', an: 'none', x: 0.5, y, size: Math.min(0.09, 0.9 / word.length), s: 0, d: 99, rot: 0 }; drawText(octx, T, 1, W, H); TBOX.delete('fxw'); };
+const pw = (W, H, text, color, x, y, size, font = 'Press Start 2P', st = 'pixel') => { const T = { id: 'fxw', text, font, color, bg: '#17161b', st, an: 'none', x, y, size, s: 0, d: 99, rot: 0 }; drawText(octx, T, 1, W, H); TBOX.delete('fxw'); };
+const popWord = (W, H, word, color, lt, y = 0.45, size) => { const pop = Math.min(1, lt / 0.2), z = pop < 1 ? 0.3 + pop * 0.9 : 1.2 - Math.min(0.2, (lt - 0.2) * 1.5); octx.save(); octx.translate(W / 2, H * y); octx.scale(z, z); octx.translate(-W / 2, -H * y); pw(W, H, word, color, 0.5, y, size || Math.min(0.1, 0.9 / word.length)); octx.restore(); };
+const palMap = (W, H, n, fn) => { const { w, h } = pixelate(W, H, n), id = sctx.getImageData(0, 0, w, h), a = id.data; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, c = fn(a[i], a[i + 1], a[i + 2], (BAYER[(y % 2) * 2 + x % 2] / 4 - 0.375)); a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2]; } sctx.putImageData(id, 0, 0); upDraw(); return { w, h }; };
+const CGA = [[0, 0, 0], [85, 255, 255], [255, 85, 255], [255, 255, 255]];
+const nearest = (P0, r, g, b) => { let best = P0[0], bd = 1e9; for (const c of P0) { const d = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2; if (d < bd) { bd = d; best = c; } } return best; };
+const burst = (W, H, x, y, ph, b, seed, cols) => { for (let i = 0; i < 22; i++) { const a = rnd(seed + i) * Math.PI * 2, sp = 0.4 + rnd(seed + i + 50) * 0.6, r = ph * Math.min(W, H) * 0.32 * sp; octx.fillStyle = cols[i % cols.length]; const q = Math.round(b * (1.6 - ph)); if (q < 1) continue; octx.fillRect(Math.round((x + Math.cos(a) * r) / b) * b, Math.round((y + Math.sin(a) * r + ph * ph * H * 0.08) / b) * b, q, q); } };
 const applyFx = (t, W, H) => {
   for (const f of P.fxs) {
     if (t < f.s || t >= f.s + f.d) continue;
@@ -464,6 +476,88 @@ const applyFx = (t, W, H) => {
     }
     else if (f.k === 'rain') { octx.save(); octx.globalAlpha = 0.5 * k; octx.strokeStyle = '#dfe9ff'; octx.lineWidth = Math.max(1, W / 500); octx.beginPath(); for (let i = 0; i < 90; i++) { const sp = 1.4 + rnd(i) * 0.8, y = H * ((lt * sp + rnd(i + 3)) % 1.1) - H * 0.05, x = rnd(i + 7) * W * 1.2 - (y / H) * W * 0.15, l = H * 0.05; octx.moveTo(x, y); octx.lineTo(x - l * 0.25, y + l); } octx.stroke(); octx.fillStyle = '#5a6a88'; octx.globalAlpha = 0.12 * k; octx.fillRect(0, 0, W, H); octx.restore(); }
     else if (f.k === 'confetti') { octx.save(); octx.globalAlpha = k; for (let i = 0; i < 70; i++) { const sp = 0.15 + rnd(i) * 0.2, y = H * (((lt * sp + rnd(i + 3)) % 1.15) - 0.08), x = rnd(i + 7) * W + Math.sin(lt * 3 + i) * W * 0.03, s = Math.min(W, H) * 0.012; octx.save(); octx.translate(x, y); octx.rotate(lt * (2 + rnd(i) * 4) + i); octx.scale(1, Math.cos(lt * 5 + i)); octx.fillStyle = ['#ff5a7a', '#ffe14a', '#4ac7ff', '#5ad17a', '#b88cff', '#ffb35a'][i % 6]; octx.fillRect(-s, -s * 0.6, s * 2, s * 1.2); octx.restore(); } octx.restore(); }
+    else if (f.k === 'cga') palMap(W, H, 160 - 60 * k, (r, g, b, d) => nearest(CGA, r + d * 120, g + d * 120, b + d * 120));
+    else if (f.k === 'redscr') { palMap(W, H, 170 - 60 * k, (r, g, b, d) => { const l = clamp(Math.floor(((r * 0.3 + g * 0.59 + b * 0.11) / 255 + d * 0.3) * 4), 0, 3); return [[0, 0, 0], [90, 0, 0], [170, 0, 10], [255, 20, 30]][l]; }); octx.save(); octx.globalAlpha = 0.35; octx.fillStyle = '#000'; for (let y = 0; y < H; y += 4) octx.fillRect(0, y, W, 2); octx.restore(); }
+    else if (f.k === 'lcd') {
+      const { w } = palMap(W, H, 110 - 40 * k, (r, g, b, d) => ((r * 0.3 + g * 0.59 + b * 0.11) / 255 + d * 0.5) > 0.5 ? [170, 180, 150] : [45, 52, 40]);
+      const cs = W / w; octx.save(); octx.strokeStyle = 'rgba(150,160,130,.55)'; octx.lineWidth = Math.max(1, cs * 0.12); octx.beginPath(); for (let x = 0; x < W; x += cs) { octx.moveTo(x, 0); octx.lineTo(x, H); } for (let y = 0; y < H; y += cs) { octx.moveTo(0, y); octx.lineTo(W, y); } octx.stroke(); octx.restore();
+    }
+    else if (f.k === 'warp') { const ph = (lt % 1.6) / 1.6, m = 0.5 + 0.5 * Math.cos(ph * Math.PI * 2); pixelate(W, H, 6 + (1 - m * k) * 200); upDraw(); octx.save(); octx.globalCompositeOperation = 'screen'; octx.globalAlpha = (1 - m) * 0.6 * k; octx.fillStyle = '#8a5aff'; octx.fillRect(0, 0, W, H); octx.restore(); }
+    else if (f.k === 'pxsnow') { const b = Math.max(3, Math.round(W / 120)); octx.save(); octx.globalAlpha = 0.95 * k; octx.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { const sp = 0.08 + rnd(i + 7) * 0.1, y = H * (((lt * sp + rnd(i + 5)) % 1.1) - 0.05), x = rnd(i) * W + Math.round(Math.sin(lt * 2 + i)) * b; const q = i % 4 ? b : b * 2; octx.fillRect(Math.round(x / b) * b, Math.round(y / b) * b, q, q); } octx.restore(); }
+    else if (f.k === 'pxghost') { const b = Math.max(3, Math.round(W / 100)); octx.save(); octx.globalAlpha = 0.85 * k; for (let i = 0; i < 6; i++) { const x = W * ((rnd(i) + lt * 0.05 * (i % 2 ? 1 : -1) + 1) % 1), y = H * (0.15 + rnd(i + 9) * 0.7) + Math.sin(lt * 3 + i) * H * 0.03; sprite(octx, SPR.ghost, Math.round(x / b) * b, Math.round(y / b) * b, b * (i % 3 ? 1 : 1.4), ['#ffffff', '#ff9ad5', '#7ad7ff', '#ffb35a'][i % 4], i % 2 ? -1 : 1); } octx.restore(); }
+    else if (f.k === 'stage') {
+      octx.save(); octx.globalAlpha = (lt < 1.4 ? 0.55 : Math.max(0, 0.55 - (lt - 1.4) * 2)) * k; octx.fillStyle = '#000'; octx.fillRect(0, 0, W, H); octx.restore();
+      if (lt < 1.4) { pw(W, H, 'STAGE 1', '#ffffff', 0.5, 0.42, 0.08); if (Math.floor(lt * 3) % 2 === 0) pw(W, H, 'READY?', '#ffe14a', 0.5, 0.56, 0.05); }
+      else popWord(W, H, 'GO!', '#5ad17a', lt - 1.4, 0.48, 0.16);
+    }
+    else if (f.k === 'clear') {
+      const b = Math.max(3, Math.round(W / 110)); for (let j = 0; j < 3; j++) { const ph = ((lt + j * 0.4) % 1.2) / 1.2, sd = Math.floor((lt + j * 0.4) / 1.2) * 13 + j * 101; octx.save(); octx.globalAlpha = (1 - ph) * k; burst(W, H, W * (0.2 + rnd(sd) * 0.6), H * (0.15 + rnd(sd + 1) * 0.3), ph, b, sd, [['#ffe14a', '#fff'], ['#ff5a7a', '#ffb35a'], ['#4ac7ff', '#b88cff']][j]); octx.restore(); }
+      octx.save(); octx.globalAlpha = env; popWord(W, H, 'STAGE CLEAR!', '#ffe14a', lt, 0.5); octx.restore();
+    }
+    else if (f.k === 'fight') {
+      if (lt < 1) { octx.save(); octx.globalAlpha = env; popWord(W, H, 'READY', '#ffffff', lt, 0.45, 0.1); octx.restore(); }
+      else { const l2 = lt - 1; if (l2 < 0.1) { octx.save(); octx.globalAlpha = 0.7 * k; octx.fillStyle = '#fff'; octx.fillRect(0, 0, W, H); octx.restore(); } const dx = l2 < 0.4 ? (rnd(Math.floor(l2 * 30)) - 0.5) * W * 0.04 * k : 0; octx.save(); octx.translate(dx, 0); popWord(W, H, 'FIGHT!', '#ff3b5c', l2, 0.45, 0.13); octx.restore(); }
+    }
+    else if (f.k === 'ko') {
+      if (lt < 0.12) { octx.save(); octx.fillStyle = '#fff'; octx.globalAlpha = k; octx.fillRect(0, 0, W, H); octx.restore(); }
+      else { octx.save(); octx.globalAlpha = 0.35 * k; octx.fillStyle = '#ff1e3c'; octx.fillRect(0, 0, W, H); octx.restore(); const dx = lt < 0.6 ? (rnd(Math.floor(lt * 30)) - 0.5) * W * 0.05 : 0; octx.save(); octx.translate(dx, 0); popWord(W, H, 'K.O.', '#ffe14a', lt - 0.12, 0.45, 0.2); octx.restore(); }
+    }
+    else if (f.k === 'hit') {
+      const ph = (lt % 0.7) / 0.7, sd = Math.floor(lt / 0.7);
+      if (ph < 0.3) { const dx = (rnd(Math.floor(lt * 40)) - 0.5) * W * 0.03 * k; octx.drawImage(tmp, dx, 0); }
+      if (ph < 0.45) {
+        const cx = W * (0.3 + rnd(sd) * 0.4), cy = H * (0.3 + rnd(sd + 3) * 0.4), L = Math.min(W, H) * 0.45, a = -0.7 + rnd(sd + 5) * 0.3, e = Math.min(1, ph / 0.12);
+        octx.save(); octx.globalAlpha = k * (1 - Math.max(0, ph - 0.2) / 0.25); octx.strokeStyle = '#fff'; octx.lineCap = 'square'; octx.shadowColor = '#ff3b5c'; octx.shadowBlur = 12;
+        for (let j = -1; j <= 1; j++) { octx.lineWidth = Math.max(2, W * (j ? 0.006 : 0.012)); octx.beginPath(); const ox = -Math.sin(a) * j * W * 0.03, oy = Math.cos(a) * j * W * 0.03; octx.moveTo(cx - Math.cos(a) * L / 2 + ox, cy - Math.sin(a) * L / 2 + oy); octx.lineTo(cx + Math.cos(a) * L * (e - 0.5) + ox, cy + Math.sin(a) * L * (e - 0.5) + oy); octx.stroke(); }
+        octx.shadowBlur = 0; octx.fillStyle = '#ffe14a'; const b = Math.max(3, Math.round(W / 110)); if (ph > 0.1) sprite(octx, SPR.star, cx, cy, b * 1.5, '#ffe14a');
+        octx.restore(); if (ph > 0.08) pw(W, H, String(100 + Math.floor(rnd(sd + 9) * 900)), '#ffffff', cx / W, cy / H - 0.12 - ph * 0.1, 0.06);
+      }
+    }
+    else if (f.k === 'combo') {
+      const n = Math.floor(lt * 3) + 1, ph = (lt * 3) % 1, z = 1 + 0.25 * Math.max(0, 1 - ph * 4);
+      if (ph < 0.15) { const dx = (rnd(n) - 0.5) * W * 0.025 * k; octx.drawImage(tmp, dx, 0); }
+      octx.save(); octx.globalAlpha = env; octx.translate(W * 0.7, H * 0.3); octx.scale(z, z); octx.translate(-W * 0.7, -H * 0.3); pw(W, H, n + ' HIT', '#ffe14a', 0.7, 0.27, 0.075); pw(W, H, 'COMBO!', n > 5 ? '#ff3b5c' : '#ffb35a', 0.7, 0.34, 0.05); octx.restore();
+    }
+    else if (f.k === 'itemget') {
+      const b = Math.max(3, Math.round(W / 90)), rise = Math.min(1, lt / 0.6);
+      octx.save(); octx.globalAlpha = 0.55 * env * k; octx.translate(W / 2, H * 0.42); octx.rotate(lt * 0.8); octx.fillStyle = '#fff6c8'; for (let i = 0; i < 12; i++) { octx.rotate(Math.PI / 6); octx.beginPath(); octx.moveTo(0, 0); octx.lineTo(Math.max(W, H), -W * 0.05); octx.lineTo(Math.max(W, H), W * 0.05); octx.fill(); } octx.restore();
+      octx.save(); octx.globalAlpha = env; sprite(octx, SPR.chest, W / 2, H * 0.56, b * 1.6, '#ffd23a'); sprite(octx, SPR.star, W / 2, H * (0.5 - rise * 0.12), b * 1.4 * (1 + 0.1 * Math.sin(lt * 8)), '#ffe14a'); octx.restore();
+      if (lt > 0.4) { octx.save(); octx.globalAlpha = env; pw(W, H, 'ITEM GET!', '#ffffff', 0.5, 0.7, 0.07); octx.restore(); }
+    }
+    else if (f.k === 'encounter') {
+      const ph = (lt % 1.8) / 1.8;
+      if (ph < 0.2) { if (Math.floor(ph * 30) % 2 === 0) { octx.save(); octx.globalCompositeOperation = 'difference'; octx.globalAlpha = k; octx.fillStyle = '#fff'; octx.fillRect(0, 0, W, H); octx.restore(); } }
+      else { const p0 = ph < 0.75 ? (ph - 0.2) / 0.45 : ph < 0.85 ? 1 : 1 - (ph - 0.85) / 0.15, nx = 10, ny = Math.round(nx * H / W), cw = W / nx, ch = H / ny; octx.save(); octx.fillStyle = '#000'; octx.globalAlpha = k;
+        for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const dx = (x + 0.5) / nx - 0.5, dy = ((y + 0.5) / ny - 0.5) * H / W, r = Math.hypot(dx, dy) / Math.hypot(0.5, 0.5 * H / W), a = (Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1, v = (1 - r) * 0.75 + a * 0.25; if (v < p0 * 1.02) octx.fillRect(Math.floor(x * cw), Math.floor(y * ch), Math.ceil(cw) + 1, Math.ceil(ch) + 1); }
+        octx.restore(); }
+    }
+    else if (f.k === 'pxboom') {
+      const b = Math.max(4, Math.round(W / 70)), ph = (lt % 1) / 1, sd = Math.floor(lt) * 7 + 3, x = W * (0.25 + rnd(sd) * 0.5), y = H * (0.3 + rnd(sd + 1) * 0.4);
+      if (ph < 0.12) { const dx = (rnd(Math.floor(lt * 40)) - 0.5) * W * 0.03 * k; octx.drawImage(tmp, dx, 0); }
+      octx.save(); octx.globalAlpha = k * (1 - ph * 0.6); const r0 = ph * Math.min(W, H) * 0.2; octx.fillStyle = ph < 0.3 ? '#fff' : '#ffb35a'; if (ph < 0.5) octx.fillRect(Math.round((x - r0) / b) * b, Math.round((y - r0) / b) * b, Math.round(r0 * 2 / b) * b, Math.round(r0 * 2 / b) * b);
+      burst(W, H, x, y, ph, b * 1.5, sd, ['#ffe14a', '#ff5a1e', '#ff3b5c', '#ffffff']); octx.restore();
+    }
+    else if (f.k === 'score') {
+      octx.save(); octx.globalAlpha = env;
+      if (Math.floor(lt * 2) % 2 === 0) pw(W, H, '1UP', '#ff3b5c', 0.17, 0.045, 0.055);
+      pw(W, H, String(Math.floor(lt * 1230) * 10).padStart(6, '0'), '#ffffff', 0.2, 0.11, 0.06);
+      pw(W, H, 'HI-SCORE', '#ff3b5c', 0.68, 0.045, 0.055); pw(W, H, String(Math.max(50000, Math.floor(lt * 1230) * 10)).padStart(6, '0'), '#ffffff', 0.68, 0.11, 0.06);
+      pw(W, H, 'CREDIT 01', '#ffffff', 0.72, 0.95, 0.05); octx.restore();
+    }
+    else if (f.k === 'life') {
+      const b = Math.max(3, Math.round(W / 100)), lost = Math.min(4, Math.floor(lt / 1.5));
+      octx.save(); octx.globalAlpha = env; pw(W, H, 'LIFE', '#ffffff', 0.12, 0.05, 0.055);
+      for (let i = 0; i < 5; i++) { const full = i < 5 - lost, blink = i === 4 - lost && (lt % 1.5) > 1.1 && Math.floor(lt * 10) % 2; sprite(octx, SPR.heart, W * 0.28 + i * b * 9, H * 0.05, b, full && !blink ? '#ff3b5c' : '#444'); }
+      octx.restore();
+    }
+    else if (f.k === 'timer') { const n = Math.max(0, 99 - Math.floor(lt)), red = n < 10 || f.d - lt < 10; if (!red || Math.floor(lt * 4) % 2 === 0) { octx.save(); octx.globalAlpha = env; pw(W, H, 'TIME', '#ffe14a', 0.84, 0.045, 0.05); pw(W, H, String(Math.max(0, Math.ceil(f.d - lt))).padStart(2, '0'), red ? '#ff3b5c' : '#ffffff', 0.84, 0.115, 0.09); octx.restore(); } }
+    else if (f.k === 'pause') { octx.save(); octx.globalAlpha = 0.5 * k; octx.fillStyle = '#000'; octx.fillRect(0, 0, W, H); octx.restore(); if (Math.floor(lt * 1.6) % 2 === 0) pw(W, H, 'PAUSE', '#ffffff', 0.5, 0.47, 0.09); }
+    else if (f.k === 'choice') { const c = Math.floor(lt / 1.2) % 2; octx.save(); octx.globalAlpha = env; pw(W, H, (c ? '　はい　▶いいえ' : '▶はい　　いいえ'), '#ffffff', 0.5, 0.84, 0.075, 'DotGothic16', 'rpg'); octx.restore(); }
+    else if (f.k === 'hpbar') {
+      const b = Math.max(2, Math.round(W / 150)), x0 = W * 0.06, y0 = H * 0.06, bw = W * 0.4, bh = b * 6, hp = Math.max(0.08, 1 - (lt / Math.max(1, f.d)) * 0.85), col = hp > 0.5 ? '#5ad17a' : hp > 0.25 ? '#ffd23a' : '#ff3b5c';
+      octx.save(); octx.globalAlpha = env; octx.fillStyle = '#fff'; octx.fillRect(x0 - b * 2, y0 - b * 2, bw + b * 4, bh + b * 4); octx.fillStyle = '#17161b'; octx.fillRect(x0 - b, y0 - b, bw + b * 2, bh + b * 2); octx.fillStyle = col; octx.fillRect(x0, y0, Math.round(bw * hp / b) * b, bh); octx.fillStyle = 'rgba(255,255,255,.35)'; octx.fillRect(x0, y0, Math.round(bw * hp / b) * b, b * 2); octx.restore();
+      octx.save(); octx.globalAlpha = env; pw(W, H, 'HP', '#ffffff', (x0 + bw + b * 4) / W + 0.06, (y0 + bh / 2) / H, 0.06); octx.restore();
+    }
     else if (f.k === 'mono') { octx.save(); octx.globalCompositeOperation = 'saturation'; octx.globalAlpha = k; octx.fillStyle = '#808080'; octx.fillRect(0, 0, W, H); octx.restore(); }
   }
 };

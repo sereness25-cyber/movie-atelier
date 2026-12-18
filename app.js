@@ -159,7 +159,7 @@ const audOf = a => {
   return el;
 };
 const ensureMedia = async () => {
-  for (const c of P.clips) { if (c.b) await urlOf(c.b); if (c.k === 'i') await loadImg(c.b); }
+  for (const c of P.clips) { if (c.b) await urlOf(c.b); if (c.k === 'i') await loadImg(c.b); if (c.pop) { await loadImg(c.pop.fg); await loadImg(c.pop.bg); } }
   for (const a of P.auds) await urlOf(a.b);
   for (const c of P.clips) if (c.k === 'v') { const v = vidOf(c); if (!v.src) v.src = URLS.get(c.b); }
   for (const a of P.auds) audOf(a);
@@ -199,7 +199,7 @@ const GL = (() => {
   const fs = `precision highp float;varying vec2 uv;uniform sampler2D t;uniform vec2 res;uniform float rot,flip,a,bri,con,sat,warm,vig,grain,fade,sepia,split,seed;
 void main(){vec2 s=uv;if(flip>0.5)s.x=1.0-s.x;
 if(rot>2.5)s=vec2(1.0-s.y,s.x);else if(rot>1.5)s=vec2(1.0-s.x,1.0-s.y);else if(rot>0.5)s=vec2(s.y,1.0-s.x);
-vec3 c=texture2D(t,s).rgb;
+vec4 tx=texture2D(t,s);vec3 c=tx.rgb;
 c+=bri;c=(c-0.5)*(1.0+con)+0.5;float l=dot(c,vec3(0.299,0.587,0.114));c=mix(vec3(l),c,1.0+sat);
 c.r+=warm*0.08;c.b-=warm*0.08;c.g+=warm*0.01;
 vec3 sp=vec3(dot(c,vec3(0.393,0.769,0.189)),dot(c,vec3(0.349,0.686,0.168)),dot(c,vec3(0.272,0.534,0.131)));c=mix(c,sp,sepia);
@@ -207,7 +207,7 @@ l=dot(c,vec3(0.299,0.587,0.114));c+=mix(vec3(-0.03,0.015,0.05),vec3(0.05,0.02,-0
 c=c*(1.0-fade*0.22)+fade*0.1;
 vec2 f=gl_FragCoord.xy/res;float d=distance(f,vec2(0.5));c*=1.0-vig*smoothstep(0.3,0.85,d);
 float n=fract(sin(dot(gl_FragCoord.xy+seed,vec2(12.9898,78.233)))*43758.5453);c+=(n-0.5)*grain*0.16;
-gl_FragColor=vec4(clamp(c,0.0,1.0)*a,a);}`;
+gl_FragColor=vec4(clamp(c,0.0,1.0)*a*tx.a,a*tx.a);}`;
   const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
   const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(pr)); return null; } gl.useProgram(pr);
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -250,11 +250,14 @@ const drawClip = (ctx, g, t, W, H, extra = {}) => {
   const c = g.c, lt = t - g.s, d = g.e - g.s;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   if (c.k === 'c') { fillBg(ctx, W, H, c.color); return true; }
-  const s = srcOf(c); if (!s) return false;
+  let s = srcOf(c); if (!s) return false;
+  if (c.k === 'i' && c.flow && c.flow.st && c.flow.st.length) { const fc = flowFrame(c, s.el, lt); if (fc) s = { el: fc, w: s.w, h: s.h }; }
+  const pop = c.k === 'i' && c.pop && IMGS.get(c.pop.fg) && IMGS.get(c.pop.bg);
   const rw = (c.rot || 0) % 180 ? s.h : s.w, rh = (c.rot || 0) % 180 ? s.w : s.h;
   let k = c.fit === 'contain' ? Math.min(W / rw, H / rh) : Math.max(W / rw, H / rh), dx = 0, dy = 0;
   const p = clamp(lt / d, 0, 1);
-  if (c.mo === 'in') k *= 1 + 0.15 * p; else if (c.mo === 'out') k *= 1.15 - 0.15 * p;
+  if (pop) { /* 飛び出す写真は自分で動かす */ }
+  else if (c.mo === 'in') k *= 1 + 0.15 * p; else if (c.mo === 'out') k *= 1.15 - 0.15 * p;
   else if (c.mo === 'left' || c.mo === 'right' || c.mo === 'up') { k *= 1.14; const m = (c.mo === 'left' ? 1 : -1) * (p - 0.5); if (c.mo === 'up') dy = (0.5 - p) * rh * k * 0.1; else dx = m * rw * k * 0.1; }
   else if (c.mo === 'shake') { k *= 1.06; dx = Math.sin(lt * 21) * W * 0.012; dy = Math.cos(lt * 17) * H * 0.01; }
   if (extra.zoom) k *= extra.zoom;
@@ -263,6 +266,7 @@ const drawClip = (ctx, g, t, W, H, extra = {}) => {
     if (c.bg === 'blur') { yctx.drawImage(s.el, 0, 0, tiny.width, tiny.height); ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tiny, -W * 0.05, -H * 0.05, W * 1.1, H * 1.1); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
     else fillBg(ctx, W, H, c.bg === 'white' ? '#fff' : c.bg === 'black' ? '#000' : c.bg);
   }
+  if (pop) { drawPop(ctx, c, rect, W, H, p, lt); return true; }
   if (glDraw(s.el, W, H, rect, c)) ctx.drawImage(glc, 0, 0);
   else { ctx.save(); ctx.translate(rect.x + w / 2, rect.y + h / 2); ctx.rotate((c.rot || 0) * Math.PI / 180); if (c.flip) ctx.scale(-1, 1); const ow = (c.rot || 0) % 180 ? h : w, oh = (c.rot || 0) % 180 ? w : h; ctx.drawImage(s.el, -ow / 2, -oh / 2, ow, oh); ctx.restore(); }
   return true;
@@ -463,6 +467,168 @@ const applyFx = (t, W, H) => {
     else if (f.k === 'mono') { octx.save(); octx.globalCompositeOperation = 'saturation'; octx.globalAlpha = k; octx.fillStyle = '#808080'; octx.fillRect(0, 0, W, H); octx.restore(); }
   }
 };
+
+/* ---------- 飛び出す写真(人と背景を分けて、別々に動かす) ---------- */
+let mpF = null, segP = null;
+const mpFiles = () => mpF || (mpF = (async () => { const m = await import('./mp/vision_bundle.mjs'); return { m, files: await m.FilesetResolver.forVisionTasks(new URL('mp/wasm', location.href).href) }; })().catch(e => { mpF = null; throw e; }));
+const getSeg = () => segP || (segP = (async () => { const { m, files } = await mpFiles(); return m.ImageSegmenter.createFromOptions(files, { baseOptions: { modelAssetPath: new URL('mp/selfie_multiclass_256x256.tflite', location.href).href, delegate: 'CPU' }, runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true }); })().catch(e => { segP = null; throw e; }));
+const scaledC = (src, w, h) => { const c = mk(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); return c; };
+const pushPull = (rgb, wt, W, H) => {   // 穴を、まわりの色でなめらかにうめる
+  if (W * H <= 1) return Float32Array.from(rgb);
+  const w2 = Math.ceil(W / 2), h2 = Math.ceil(H / 2), r2 = new Float32Array(w2 * h2 * 3), t2 = new Float32Array(w2 * h2);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, j = (y >> 1) * w2 + (x >> 1), a = wt[i]; if (a > 0) { r2[j * 3] += rgb[i * 3] * a; r2[j * 3 + 1] += rgb[i * 3 + 1] * a; r2[j * 3 + 2] += rgb[i * 3 + 2] * a; t2[j] += a; } }
+  for (let j = 0; j < w2 * h2; j++) if (t2[j] > 0) { r2[j * 3] /= t2[j]; r2[j * 3 + 1] /= t2[j]; r2[j * 3 + 2] /= t2[j]; t2[j] = Math.min(1, t2[j]); }
+  const f = pushPull(r2, t2, w2, h2), o = new Float32Array(W * H * 3);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, a = wt[i]; let fx = clamp((x + 0.5) / 2 - 0.5, 0, w2 - 1), fy = clamp((y + 0.5) / 2 - 0.5, 0, h2 - 1);
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(w2 - 1, x0 + 1), y1 = Math.min(h2 - 1, y0 + 1), ax = fx - x0, ay = fy - y0;
+    for (let c = 0; c < 3; c++) { const v = (f[(y0 * w2 + x0) * 3 + c] * (1 - ax) + f[(y0 * w2 + x1) * 3 + c] * ax) * (1 - ay) + (f[(y1 * w2 + x0) * 3 + c] * (1 - ax) + f[(y1 * w2 + x1) * 3 + c] * ax) * ay; o[i * 3 + c] = rgb[i * 3 + c] * a + v * (1 - a); }
+  }
+  return o;
+};
+const toBlobP = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
+const buildPop = async c => {
+  const im = IMGS.get(c.b); if (!im) return null;
+  const k0 = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), src = scaledC(im, im.naturalWidth * k0, im.naturalHeight * k0), W = src.width, H = src.height;
+  const seg = await getSeg(), ks = Math.min(1, 1024 / Math.max(W, H)), sm = scaledC(src, W * ks, H * ks);
+  let prob = null, pw = 0, ph = 0;
+  seg.segment(sm, res => { const m = res.confidenceMasks[0]; pw = m.width; ph = m.height; const bg = m.getAsFloat32Array(); prob = new Float32Array(bg.length); for (let i = 0; i < bg.length; i++) prob[i] = 1 - bg[i]; });
+  let n = 0, sx = 0, sy = 0; for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) { const v = prob[y * pw + x]; if (v > 0.5) { n++; sx += x; sy += y; } }
+  if (n < pw * ph * 0.015) return null;
+  // マスク(なめらかに)
+  const mc = mk(pw, ph), mx = mc.getContext('2d'), md = mx.createImageData(pw, ph);
+  for (let i = 0; i < prob.length; i++) { const t = clamp((prob[i] - 0.35) / 0.3, 0, 1); md.data[i * 4 + 3] = Math.round(t * t * (3 - 2 * t) * 255); }
+  mx.putImageData(md, 0, 0);
+  const mask = scaledC(mc, W, H);
+  const fg = scaledC(src, W, H), fx = fg.getContext('2d'); fx.globalCompositeOperation = 'destination-in'; fx.drawImage(mask, 0, 0);
+  // 背景: 人の所(少し広め)を、まわりの色でうめる
+  const kb = Math.min(1, 700 / Math.max(W, H)), bw = Math.round(W * kb), bh = Math.round(H * kb), bs = scaledC(src, bw, bh), bm = mk(bw, bh), bmx = bm.getContext('2d');
+  const dil = scaledC(mask, Math.max(4, bw / 10), Math.max(4, bh / 10)); bmx.imageSmoothingQuality = 'high'; bmx.drawImage(dil, 0, 0, bw, bh);
+  const dd = bmx.getImageData(0, 0, bw, bh).data, wt = new Float32Array(bw * bh); for (let i = 0; i < wt.length; i++) wt[i] = dd[i * 4 + 3] > 8 ? 0 : 1;
+  const bd = bs.getContext('2d').getImageData(0, 0, bw, bh).data, rgb = new Float32Array(bw * bh * 3); for (let i = 0; i < wt.length; i++) { rgb[i * 3] = bd[i * 4]; rgb[i * 3 + 1] = bd[i * 4 + 1]; rgb[i * 3 + 2] = bd[i * 4 + 2]; }
+  const fr = pushPull(rgb, wt, bw, bh), fc = mk(bw, bh), fcx = fc.getContext('2d'), fd = fcx.createImageData(bw, bh);
+  for (let i = 0; i < wt.length; i++) { const nz = (Math.random() - 0.5) * 10 * (1 - wt[i]); fd.data[i * 4] = fr[i * 3] + nz; fd.data[i * 4 + 1] = fr[i * 3 + 1] + nz; fd.data[i * 4 + 2] = fr[i * 3 + 2] + nz; fd.data[i * 4 + 3] = 255; }
+  fcx.putImageData(fd, 0, 0);
+  const holeM = scaledC(bm, W, H), fill = scaledC(fc, W, H), fl = fill.getContext('2d'); fl.globalCompositeOperation = 'destination-in'; fl.drawImage(holeM, 0, 0);
+  const bg = scaledC(src, W, H); bg.getContext('2d').drawImage(fill, 0, 0);
+  const fgB = await saveBlob(await toBlobP(fg, 'image/png')), bgB = await saveBlob(await toBlobP(bg, 'image/jpeg', 0.9));
+  await loadImg(fgB); await loadImg(bgB);
+  return { fg: fgB, bg: bgB, cx: sx / n / pw, cy: sy / n / ph, mode: 'zoom', amt: 0.7 };
+};
+const drawPop = (ctx, c, rect, W, H, p, lt) => {
+  const P0 = c.pop, A = P0.amt ?? 0.7, ax = rect.x + rect.w * P0.cx, ay = rect.y + rect.h * P0.cy;
+  let sb = 1.06, sf = 1.04, bx = 0, by = 0, fx = 0, fy = 0;
+  if (P0.mode === 'zoom') { sb = 1.1 - 0.06 * A * p; sf = 1.04 + 0.14 * A * p; }
+  else if (P0.mode === 'orbit') { sb = 1.12; sf = 1.06; bx = -(p - 0.5) * W * 0.08 * A; fx = (p - 0.5) * W * 0.05 * A; }
+  else if (P0.mode === 'rise') { sb = 1.12; sf = 1.06; by = (p - 0.5) * H * 0.06 * A; fy = -(p - 0.5) * H * 0.04 * A; }
+  else if (P0.mode === 'float') { sb = 1.06 + 0.04 * p * A; sf = 1.05 + 0.025 * Math.sin(lt * 1.4) * A; fy = Math.sin(lt * 2.2) * H * 0.014 * A; fx = Math.sin(lt * 1.1) * W * 0.008 * A; }
+  const tr = (sc, dx, dy) => ({ x: ax + (rect.x - ax) * sc + dx, y: ay + (rect.y - ay) * sc + dy, w: rect.w * sc, h: rect.h * sc });
+  if (glDraw(IMGS.get(P0.bg), W, H, tr(sb, bx, by), c)) ctx.drawImage(glc, 0, 0);
+  if (glDraw(IMGS.get(P0.fg), W, H, tr(sf, fx, fy), c)) ctx.drawImage(glc, 0, 0);
+};
+const POPM = [['zoom', 'ぐっと寄る'], ['orbit', '横に回る'], ['rise', '上に上がる'], ['float', 'ふわふわ']];
+const popSheet = c => {
+  const g = () => { const x = segs().find(q => q.c === c); return x; };
+  if (!c.pop) return openSheet(`<div class="sh">飛び出す写真</div><p class="note">写真の中の人をAIで見つけて、人と背景を分けて別々に動かします。カメラが回りこんだように、写真が立体的に見えます。(端末の中だけで動きます。はじめては少し時間がかかります)</p><button class="btn" data-a="go">人を見つけて飛び出させる</button>`, {
+    go: async () => { closeSheet(); busy(true, '人を探しています…<br>(はじめては少し時間がかかります)'); let r = null; try { r = await buildPop(c); } catch (e) { console.error(e); } busy(false); if (!r) return toast('人が見つかりませんでした。人がうつった写真でためしてください'); c.pop = r; c.mo = 'none'; commit(); refresh(); popSheet(c); const x = g(); previewRange(x.s, x.e - x.s); },
+  }, { low: true });
+  openSheet(`<div class="sh">飛び出す写真<button data-a="off">やめる</button></div>${chips('m', POPM, c.pop.mode)}${slider('a', '強さ', Math.round((c.pop.amt ?? 0.7) * 100), 10, 100, 1, '%')}<p class="note">写真の長さを3〜5秒にすると、きれいに見えます。</p>`, {
+    m: v => { c.pop.mode = v; commit(); popSheet(c); const x = g(); previewRange(x.s, x.e - x.s); },
+    a: v => { c.pop.amt = v / 100; E.dirty = true; }, aEnd: () => { commit(); const x = g(); previewRange(x.s, x.e - x.s); },
+    off: () => { c.pop = null; commit(); refresh(); closeSheet(); toast('元の写真にもどしました'); },
+  }, { low: true });
+};
+
+/* ---------- 流れる写真(なぞった所だけ、なぞった向きに流れつづける) ---------- */
+const FLOW_L = 3;   // くり返しの長さ(秒)
+const FL = (() => {
+  const cv = mk(2, 2), gl = cv.getContext('webgl', { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false }); if (!gl) return null;
+  const vs = 'attribute vec2 p;varying vec2 uv;void main(){uv=p;gl_Position=vec4(p.x*2.0-1.0,1.0-p.y*2.0,0.0,1.0);}';
+  const fs = `precision highp float;varying vec2 uv;uniform sampler2D im,fl;uniform float ph,L;uniform vec2 sc;
+void main(){vec4 f=texture2D(fl,uv);vec2 v=(f.rg-0.5)*2.0*f.b*sc;vec2 u1=uv-v*ph*L;vec2 u2=uv-v*(ph-1.0)*L;float w=smoothstep(0.0,1.0,ph);gl_FragColor=mix(texture2D(im,u1),texture2D(im,u2),w);}`;
+  const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+  const lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
+  const mkT = u => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; };
+  const tI = mkT(0), tF = mkT(1);
+  gl.uniform1i(gl.getUniformLocation(pr, 'im'), 0); gl.uniform1i(gl.getUniformLocation(pr, 'fl'), 1);
+  return { cv, gl, tI, tF, U: { ph: gl.getUniformLocation(pr, 'ph'), L: gl.getUniformLocation(pr, 'L'), sc: gl.getUniformLocation(pr, 'sc') }, img: null, fld: null };
+})();
+const FIELDS = new Map();   // clipId -> { key, cv }
+const buildField = (fw, iw, ih) => {   // なぞった線 → 流れの向きと強さ(小さな絵)
+  const G = 72, Gh = Math.max(8, Math.round(G * ih / iw)), vx = new Float32Array(G * Gh), vy = new Float32Array(G * Gh), m = new Float32Array(G * Gh);
+  for (const st of fw.st) {
+    const r = Math.max(1, st.r * G), pts = st.p;
+    const stamp = (x, y, dx, dy) => { const cx = x * G, cy = y * Gh, R = Math.ceil(r * 1.3); for (let j = Math.floor(cy - R); j <= cy + R; j++) for (let i = Math.floor(cx - R); i <= cx + R; i++) { if (i < 0 || j < 0 || i >= G || j >= Gh) continue; const d = Math.hypot(i + 0.5 - cx, j + 0.5 - cy) / r; if (d > 1.3) continue; const w = d < 0.7 ? 1 : Math.max(0, 1 - (d - 0.7) / 0.6), k = j * G + i; if (st.e) { m[k] = Math.min(m[k], 1 - w); continue; } vx[k] += dx * w; vy[k] += dy * w; m[k] = Math.max(m[k], w); } };
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; let dx = (x1 - x0) * iw, dy = (y1 - y0) * ih; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const n = Math.max(1, Math.ceil(Math.hypot((x1 - x0) * G, (y1 - y0) * Gh) * 2)); for (let s = 0; s <= n; s++) stamp(x0 + (x1 - x0) * s / n, y0 + (y1 - y0) * s / n, dx, dy);
+    }
+    if (pts.length === 1 && st.e) stamp(pts[0][0], pts[0][1], 0, 0);
+  }
+  // ならす
+  for (let pass = 0; pass < 2; pass++) { const ax = Float32Array.from(vx), ay = Float32Array.from(vy); for (let j = 0; j < Gh; j++) for (let i = 0; i < G; i++) { let sx = 0, sy = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ii = clamp(i + a, 0, G - 1), jj = clamp(j + b, 0, Gh - 1); sx += ax[jj * G + ii]; sy += ay[jj * G + ii]; } vx[j * G + i] = sx; vy[j * G + i] = sy; } }
+  const cv = mk(G, Gh), x = cv.getContext('2d'), d = x.createImageData(G, Gh);
+  for (let k = 0; k < m.length; k++) { const l = Math.hypot(vx[k], vy[k]); const ux = l > 1e-4 ? vx[k] / l : 0, uy = l > 1e-4 ? vy[k] / l : 0; d.data[k * 4] = Math.round(128 + ux * 127); d.data[k * 4 + 1] = Math.round(128 + uy * 127); d.data[k * 4 + 2] = Math.round(clamp(m[k], 0, 1) * 255); d.data[k * 4 + 3] = 255; }
+  x.putImageData(d, 0, 0); return cv;
+};
+const fieldOf = (c, iw, ih) => { const key = JSON.stringify(c.flow.st) + iw + 'x' + ih; let f = FIELDS.get(c.id); if (!f || f.key !== key) { f = { key, cv: buildField(c.flow, iw, ih) }; FIELDS.set(c.id, f); } return f.cv; };
+const flowFrame = (c, img, lt, sp) => {
+  if (!FL) return null;
+  const { gl, cv } = FL, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.min(1, 1280 / Math.max(iw, ih)), W = Math.round(iw * k), H = Math.round(ih * k);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  if (FL.img !== img) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, FL.tI); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); FL.img = img; }
+  const fc = fieldOf(c, iw, ih); if (FL.fld !== fc) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, FL.tF); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fc); FL.fld = fc; }
+  const s = sp ?? c.flow.sp ?? 0.02;
+  gl.viewport(0, 0, W, H); gl.uniform1f(FL.U.ph, ((lt % FLOW_L) + FLOW_L) % FLOW_L / FLOW_L); gl.uniform1f(FL.U.L, FLOW_L); gl.uniform2f(FL.U.sc, s, s * iw / ih);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); return cv;
+};
+
+/* 流れる写真の編集画面 */
+let FE = null;
+const openFlowEd = c => {
+  const im = IMGS.get(c.b); if (!im) return;
+  if (!FL) return toast('この端末では使えません');
+  pause();
+  FE = { c, im, st: JSON.parse(JSON.stringify((c.flow && c.flow.st) || [])), sp: (c.flow && c.flow.sp) || 0.02, r: 0.06, erase: false, cur: null, t0: performance.now(), showOv: true, ovT: 0 };
+  show('flowEd'); feTools(); feFit();
+  if (!FE.st.length) setTimeout(() => toast('動かしたい所(川・雲・髪など)を、流したい向きに指でなぞってください'), 300);
+  requestAnimationFrame(feLoop);
+};
+const feCv = $('#feCv'), feOv = $('#feOv');
+const feFit = () => { const st = $('#feStage'), iw = FE.im.naturalWidth, ih = FE.im.naturalHeight, k = Math.min((st.clientWidth - 8) / iw, (st.clientHeight - 8) / ih), w = Math.floor(iw * k), h = Math.floor(ih * k); for (const cv of [feCv, feOv]) { cv.style.width = w + 'px'; cv.style.height = h + 'px'; } const dk = Math.min(2, devicePixelRatio || 1); feCv.width = feOv.width = Math.round(w * dk); feCv.height = feOv.height = Math.round(h * dk); };
+const feTools = () => {
+  $('#feTools').innerHTML = `<div class="chips"><button data-fe="draw" class="${!FE.erase ? 'on' : ''}">〰 なぞる</button><button data-fe="erase" class="${FE.erase ? 'on' : ''}">⌫ 消す</button><button data-fe="undo">↶ 1つもどす</button><button data-fe="clear">全部消す</button><button data-fe="ov" class="${FE.showOv ? 'on' : ''}">なぞった所を見せる</button></div>
+  ${slider('fr', '太さ', Math.round(FE.r * 100), 2, 20, 1)}${slider('fs', '速さ', Math.round(FE.sp * 1000), 4, 60, 1)}`;
+};
+$('#feTools').addEventListener('click', e => { const b = e.target.closest('[data-fe]'); if (!b) return; const k = b.dataset.fe;
+  if (k === 'draw') FE.erase = false; else if (k === 'erase') FE.erase = true; else if (k === 'undo') FE.st.pop(); else if (k === 'clear') FE.st = []; else if (k === 'ov') FE.showOv = !FE.showOv;
+  feTools(); });
+$('#feTools').addEventListener('input', e => { const b = e.target.closest('[data-i]'); if (!b) return; const o = b.parentElement.querySelector('output'); if (o) o.textContent = b.value; if (b.dataset.i === 'fr') FE.r = b.value / 100; else FE.sp = b.value / 1000; });
+const fePt = e => { const r = feOv.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
+feOv.addEventListener('pointerdown', e => { e.preventDefault(); FE.cur = { p: [fePt(e)], r: FE.r, e: FE.erase || undefined }; FE.st.push(FE.cur); FE.ovT = performance.now(); });
+feOv.addEventListener('pointermove', e => { if (!FE || !FE.cur) return; const q = fePt(e), l = FE.cur.p[FE.cur.p.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.012) FE.cur.p.push(q); FE.ovT = performance.now(); });
+const feUp = () => { if (!FE || !FE.cur) return; if (FE.cur.p.length < 2 && !FE.cur.e) FE.st.pop(); FE.cur = null; };
+feOv.addEventListener('pointerup', feUp); feOv.addEventListener('pointercancel', feUp);
+const feLoop = now => {
+  if (!FE || !$('#flowEd').classList.contains('on')) return;
+  requestAnimationFrame(feLoop);
+  const x = feCv.getContext('2d'), W = feCv.width, H = feCv.height, tmpC = { id: 'fe', flow: { st: FE.st, sp: FE.sp } };
+  const lt = (now - FE.t0) / 1000;
+  if (FE.st.some(s => !s.e)) { const f = flowFrame(tmpC, FE.im, lt, FE.sp); x.drawImage(f || FE.im, 0, 0, W, H); } else x.drawImage(FE.im, 0, 0, W, H);
+  const o = feOv.getContext('2d'); o.clearRect(0, 0, W, H);
+  if (FE.showOv || FE.cur) {   // なぞった所(青)と向き(矢印)
+    const f = fieldOf(tmpC, FE.im.naturalWidth, FE.im.naturalHeight), d = f.getContext('2d').getImageData(0, 0, f.width, f.height).data, cw = W / f.width, ch = H / f.height;
+    o.save(); o.globalAlpha = FE.cur ? 0.45 : 0.28; o.fillStyle = '#3d8bff';
+    for (let j = 0; j < f.height; j++) for (let i = 0; i < f.width; i++) { const m = d[(j * f.width + i) * 4 + 2] / 255; if (m > 0.1) { o.globalAlpha = (FE.cur ? 0.45 : 0.28) * m; o.fillRect(i * cw, j * ch, cw + 0.5, ch + 0.5); } }
+    o.globalAlpha = 0.9; o.strokeStyle = '#fff'; o.lineWidth = Math.max(1.5, W / 300);
+    const step = 6; for (let j = step / 2 | 0; j < f.height; j += step) for (let i = step / 2 | 0; i < f.width; i += step) { const k = (j * f.width + i) * 4, m = d[k + 2] / 255; if (m < 0.5) continue; const ux = (d[k] - 128) / 127, uy = (d[k + 1] - 128) / 127; if (Math.hypot(ux, uy) < 0.3) continue; const cx = (i + 0.5) * cw, cy = (j + 0.5) * ch, L = cw * 2.2; o.beginPath(); o.moveTo(cx - ux * L / 2, cy - uy * L / 2); o.lineTo(cx + ux * L / 2, cy + uy * L / 2); o.lineTo(cx + ux * L / 2 - (ux - uy * 0.6) * L * 0.35, cy + uy * L / 2 - (uy + ux * 0.6) * L * 0.35); o.moveTo(cx + ux * L / 2, cy + uy * L / 2); o.lineTo(cx + ux * L / 2 - (ux + uy * 0.6) * L * 0.35, cy + uy * L / 2 - (uy - ux * 0.6) * L * 0.35); o.stroke(); }
+    o.restore();
+  }
+};
+$('#feCancel').onclick = () => { FE = null; show('editor'); refresh(); };
+$('#feDone').onclick = () => { const c = FE.c; c.flow = FE.st.length ? { st: FE.st, sp: FE.sp } : null; FE = null; FIELDS.delete(c.id); show('editor'); commit(); refresh(); if (c.flow) { const g = segs().find(q => q.c === c); previewRange(g.s, g.e - g.s); toast('流れる写真にしました'); } };
 
 /* 1コマを描く */
 const sizeCanvas = (W, H) => { for (const c of [out, base, held, tmp]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } };
@@ -677,6 +843,7 @@ const drawTools = () => {
   else if (S.sel.k === 'c') {
     h = TB('close', '✕', 'とじる', 'close') + TB('split', '✂', '分割') + TB('trim', '⇤⇥', x.k === 'v' ? 'カット' : '長さ');
     if (x.k === 'v') h += TB('speed', '⏩', '速さ') + TB('vol', '🔊', '音量');
+    if (x.k === 'i') h += TB('flowed', '〰', '流れる写真') + TB('pop', '⛰', '飛び出す');
     if (x.k !== 'c') h += TB('filter', '◐', 'フィルター') + TB('adj', '☀', '調整') + TB('motion', '⤢', '動き') + TB('view', '▣', '表示');
     else h += TB('color', '🎨', '色') + TB('cardtext', 'Aa', '文字をのせる');
     h += TB('trans', '⧓', '切りかえ') + TB('left', '←', '前へ') + TB('right', '→', '後ろへ') + TB('dup', '⧉', '複製') + TB('del', '🗑', '削除', 'danger');
@@ -704,6 +871,8 @@ const TOOLS = {
   speed: c => openSheet(`<div class="sh">速さ</div>${chips('sp', [[0.25, '0.25x'], [0.5, '0.5x'], [0.75, '0.75x'], [1, '1x'], [1.5, '1.5x'], [2, '2x'], [3, '3x'], [4, '4x']], c.speed)}<p class="note">ゆっくり(スロー)や早送りにできます。</p>`, { sp: v => { c.speed = +v; commit(); refresh(); TOOLS.speed(c); } }, { low: true }),
   vol: c => { let t0; openSheet(`<div class="sh">音量<button data-a="m">${c.vol ? '消す' : 'もどす'}</button></div>${slider('v', '音量', Math.round(c.vol * 100), 0, 200, 1, '%')}<button class="btn sub" data-a="all">全部の動画をこの音量に</button>`, { v: v => { c.vol = v / 100; }, vEnd: () => commit(), m: () => { c.vol = c.vol ? 0 : 1; commit(); TOOLS.vol(c); }, all: () => { P.clips.forEach(x => { if (x.k === 'v') x.vol = c.vol; }); commit(); toast('全部の動画を同じ音量にしました'); } }, { low: true }); },
   filter: c => filterSheet(c),
+  flowed: c => openFlowEd(c),
+  pop: c => popSheet(c),
   adj: c => adjSheet(c),
   motion: c => openSheet(`<div class="sh">動き</div>${chips('m', MOTIONS, c.mo)}<p class="note">写真に動きをつけると、動画らしくなります。</p><button class="btn sub" data-a="all">全部の写真に動きをつける(おまかせ)</button>`, { m: v => { c.mo = v; commit(); refresh(); TOOLS.motion(c); }, all: () => { const m = ['in', 'right', 'out', 'left']; let i = 0; P.clips.forEach(x => { if (x.k === 'i') x.mo = m[i++ % 4]; }); commit(); refresh(); closeSheet(); toast('写真に動きをつけました'); } }, { low: true }),
   view: c => viewSheet(c),
@@ -1100,7 +1269,7 @@ const projMenu = p => actions(p.name, [
   { n: '削除', danger: true, f: async () => { if (!(await confirmAsk(`「${p.name}」を削除しますか？`, '削除する'))) return; await DB.del('projects', p.id); await cleanBlobs(); drawHome(); } },
 ]);
 const cleanBlobs = async () => {
-  const ps = await DB.all('projects'), used = new Set(); ps.forEach(p => { p.clips.forEach(c => c.b && used.add(c.b)); p.auds.forEach(a => used.add(a.b)); });
+  const ps = await DB.all('projects'), used = new Set(); ps.forEach(p => { p.clips.forEach(c => { if (c.b) used.add(c.b); if (c.pop) { used.add(c.pop.fg); used.add(c.pop.bg); } }); p.auds.forEach(a => used.add(a.b)); });
   const bs = await DB.all('blobs'); for (const b of bs) if (!used.has(b.id)) { await DB.del('blobs', b.id); const u = URLS.get(b.id); if (u) { URL.revokeObjectURL(u); URLS.delete(b.id); } IMGS.delete(b.id); }
 };
 const newProject = (name, ratio = '9:16') => { const [w, h] = RATIOS[ratio]; return { id: uid(), name, ratio, w, h, clips: [], texts: [], auds: [], fxs: [], mute: false, created: Date.now(), updated: Date.now() }; };

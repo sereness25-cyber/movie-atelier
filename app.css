@@ -166,3 +166,9 @@ textarea.tx{width:100%;min-height:76px;border-radius:12px;border:1px solid var(-
 #stage{touch-action:none}
 .gh{margin:12px 0 6px;font-size:13px;color:var(--sub);font-weight:700}
 .fonts button{font-size:15px}
+#feStage{flex:1;min-height:0;display:grid;place-items:center;padding:4px;touch-action:none}
+.fewrap{position:relative}
+#feCv{display:block;border-radius:4px}
+#feOv{position:absolute;left:0;top:0;touch-action:none}
+#feTools{padding:8px 14px calc(var(--sa-b) + 10px);border-top:1px solid var(--line)}
+.fet{font-size:15px}

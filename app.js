@@ -380,17 +380,17 @@ const burst = (W, H, x, y, ph, b, seed, cols) => { for (let i = 0; i < 22; i++) 
 const DTC = new Map(); let dotFont = 0;
 const dotText = (str, x, y, px, col = '#ffffff', align = 'left', maxW = 1e9) => {
   if (!dotFont && document.fonts) { dotFont = 1; document.fonts.load('16px "DotGothic16"', 'あア▶').then(() => { DTC.clear(); E.dirty = true; }).catch(() => { }); }
-  const fs = 16, q = px / fs, key = str + '|' + col; let c = DTC.get(key);
+  const fs = 32, q = px / 16 / 2, key = str + '|' + col; let c = DTC.get(key);
   if (!c) {
-    const m = mk(4, 4).getContext('2d'); m.font = `${fs}px "DotGothic16", monospace`; const w = Math.max(2, Math.ceil(m.measureText(str).width) + 2);
-    c = mk(w, fs + 4); const x2 = c.getContext('2d'); x2.font = m.font; x2.textBaseline = 'top'; x2.fillStyle = col; x2.fillText(str, 1, 2);
+    const m = mk(4, 4).getContext('2d'); m.font = `${fs}px "DotGothic16", monospace`; const w = Math.max(2, Math.ceil(m.measureText(str).width) + 16);
+    c = mk(w, fs * 2); const x2 = c.getContext('2d'); x2.font = m.font; x2.textBaseline = 'top'; x2.fillStyle = col; x2.fillText(str, 8, 16);
     const d = x2.getImageData(0, 0, c.width, c.height), a = d.data, [r, g, b] = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16));
-    for (let i = 0; i < a.length; i += 4) { const on = a[i + 3] > 110; a[i] = r; a[i + 1] = g; a[i + 2] = b; a[i + 3] = on ? 255 : 0; }
+    for (let i = 0; i < a.length; i += 4) { const on = a[i + 3] > 127; a[i] = r; a[i + 1] = g; a[i + 2] = b; a[i + 3] = on ? 255 : 0; }
     x2.putImageData(d, 0, 0); if (DTC.size > 200) DTC.clear(); DTC.set(key, c);
   }
   const qq = Math.min(q, maxW / c.width);
-  const w = c.width * qq, dx = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
-  octx.save(); octx.imageSmoothingEnabled = false; octx.drawImage(c, Math.round(dx), Math.round(y), w, c.height * qq); octx.restore(); return w;
+  const w = c.width * qq, dx = (align === 'right' ? x - w : align === 'center' ? x - w / 2 : x) + 6 * qq * (align === 'right' ? 1 : align === 'center' ? 0 : -1);
+  octx.save(); octx.imageSmoothingEnabled = qq < 1; octx.imageSmoothingQuality = 'high'; octx.drawImage(c, Math.round(dx), Math.round(y - 12 * qq), Math.round(w), Math.round(c.height * qq)); octx.restore(); return w;
 };
 const rpgWin = (x, y, w, h, b) => {
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
@@ -592,8 +592,8 @@ const applyFx = (t, W, H) => {
     else if (f.k.startsWith('rpg')) {
       const u = Math.min(W, H), b = Math.max(2, Math.round(u / 160)), px = u * 0.062, nm = f.name || 'ゆうしゃ';
       octx.save(); octx.globalAlpha = Math.min(1, lt / 0.12, rem / 0.12);
-      const status = (x, y, w) => { rpgWin(x, y, w, px * 5.2, b); dotText(nm, x + w / 2, y + px * 0.7, px, '#ffffff', 'center', w - px * 1.2); octx.fillStyle = '#fff'; octx.fillRect(x + 2 * b, y + px * 2.1, w - 4 * b, b);
-        const lv = f.k === 'rpglvup' && lt > 2.2 ? 6 : 5; [['H', 34 - (f.k === 'rpgbattle' && lt > 3.2 ? 8 : 0)], ['M', 12], ['Lv', lv]].forEach(([a, v], i) => { dotText(a, x + px * 0.8, y + px * (2.5 + i * 0.85) , px * 0.85); dotText(String(v), x + w - px * 0.8, y + px * (2.5 + i * 0.85), px * 0.85, '#ffffff', 'right'); }); };
+      const status = (x, y, w) => { rpgWin(x, y, w, px * 6.4, b); dotText(nm, x + w / 2, y + px * 0.7, px, '#ffffff', 'center', w - px * 1.2); octx.fillStyle = '#fff'; octx.fillRect(x + 2 * b, y + px * 2.1, w - 4 * b, b);
+        const lv = f.k === 'rpglvup' && lt > 2.2 ? 6 : 5; [['H', 34 - (f.k === 'rpgbattle' && lt > 3.2 ? 8 : 0)], ['M', 12], ['Lv', lv]].forEach(([a, v], i) => { dotText(a, x + px * 0.8, y + px * (2.55 + i * 1.15), px * 0.9); dotText(String(v), x + w - px * 0.8, y + px * (2.55 + i * 1.15), px * 0.9, '#ffffff', 'right'); }); };
       if (f.k === 'rpgbattle') {
         status(W * 0.04, u * 0.05, Math.max(px * 6.5, W * 0.3));
         const sq = rpgSeq([['まものの むれが あらわれた！', 1.8], [`${nm}は どうする？`, 99]], lt), msgY = rpgMsg(W, H, [[typed(sq.i ? `${nm}は どうする？` : 'まものの むれが あらわれた！', 0, sq.l), 'まものの むれが あらわれた！']], lt, b, px, sq.i === 0);

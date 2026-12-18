@@ -326,6 +326,7 @@ const drawText = (ctx, T, t, W, H) => {
   if (T.st === 'pixel' || T.st === 'rpg') {
     const typed = T.an !== 'type' || str.length >= String(T.text || '').length, r = pxRender(T, str, px, T.st === 'rpg' && typed && Math.floor(lt * 2.5) % 2 === 0, W * 0.86), w = r.c.width * r.q, h = r.c.height * r.q, cx = T.x * W, cy = T.y * H;
     TBOX.set(T.id, { x: cx - w / 2, y: cy - h / 2, w, h, cx, cy, rot: T.rot || 0 });
+    if (T === TEDIT) return;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(Math.round(cx + dx), Math.round(cy + dy)); ctx.rotate((T.rot || 0) * Math.PI / 180); ctx.scale(sc, sc); ctx.imageSmoothingEnabled = false; ctx.drawImage(r.c, Math.round(-w / 2), Math.round(-h / 2), w, h); ctx.restore(); return;
   }
   ctx.save(); ctx.globalAlpha = a; ctx.font = fontOf(T, px); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -336,6 +337,7 @@ const drawText = (ctx, T, t, W, H) => {
   ctx.translate(cx + dx, cy + dy); ctx.rotate((T.rot || 0) * Math.PI / 180); ctx.scale(sc, sc);
   if (T.st === 'box') { const pd = px * 0.35; ctx.fillStyle = T.bg || 'rgba(0,0,0,.6)'; const r = Math.min(px * 0.4, 18); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-bw / 2 - pd, -bh / 2 - pd * 0.6, bw + pd * 2, bh + pd * 1.2, r) : ctx.rect(-bw / 2 - pd, -bh / 2 - pd * 0.6, bw + pd * 2, bh + pd * 1.2); ctx.fill(); }
   lines.forEach((l, i) => {
+    if (T === TEDIT) return;
     const y = -bh / 2 + lh * (i + 0.5);
     if (T.st === 'outline') { ctx.lineJoin = 'round'; ctx.lineWidth = px * 0.2; ctx.strokeStyle = T.bg || '#17161b'; ctx.strokeText(l, 0, y); }
     if (T.st === 'shadow') { ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = px * 0.25; ctx.shadowOffsetY = px * 0.06; }
@@ -422,6 +424,8 @@ const fgHud = (W, H, f, p1, p2, lt, o = {}) => {
   outText(f.name || 'YOU', cx - gap - bw, y + bh + b * 3, px, '#ffffff', 'left', bw); outText(f.txt || 'RIVAL', cx + gap + bw, y + bh + b * 3, px, '#ffffff', 'right', bw);
   if (o.timer !== false) { const tm = String(o.timer ?? Math.max(0, 99 - Math.floor(lt))).padStart(2, '0'); outText(tm, cx, y - b * 3, u * 0.08, '#ffffff', 'center', gap * 1.7); }
 };
+const FXH = new Map(); let EDF = null;   // エフェクトの文字の場所 / 直しているエフェクトの文字
+const gsOpts = (f, hits) => ({ name: f.name, txt: f.txt, txt2: f.txt2 ?? (f.k.startsWith('fg') && f.k !== 'fgspecial' ? f.txt : undefined), ov: f.ov, photo: tmp, hits, hide: EDF && EDF.f === f ? EDF.key : undefined });
 const applyFx = (t, W, H) => {
   for (const f of P.fxs) {
     if (t < f.s || t >= f.s + f.d) continue;
@@ -605,103 +609,7 @@ const applyFx = (t, W, H) => {
       octx.save(); octx.globalAlpha = env; octx.fillStyle = '#fff'; octx.fillRect(x0 - b * 2, y0 - b * 2, bw + b * 4, bh + b * 4); octx.fillStyle = '#17161b'; octx.fillRect(x0 - b, y0 - b, bw + b * 2, bh + b * 2); octx.fillStyle = col; octx.fillRect(x0, y0, Math.round(bw * hp / b) * b, bh); octx.fillStyle = 'rgba(255,255,255,.35)'; octx.fillRect(x0, y0, Math.round(bw * hp / b) * b, b * 2); octx.restore();
       octx.save(); octx.globalAlpha = env; pw(W, H, 'HP', '#ffffff', (x0 + bw + b * 4) / W + 0.06, (y0 + bh / 2) / H, 0.06); octx.restore();
     }
-    else if (f.k.startsWith('rpg')) {
-      const u = Math.min(W, H), b = Math.max(2, Math.round(u / 160)), px = u * 0.062, nm = f.name || 'ゆうしゃ';
-      octx.save(); octx.globalAlpha = Math.min(1, lt / 0.12, rem / 0.12);
-      const status = (x, y, w) => { rpgWin(x, y, w, px * 6.4, b); dotText(nm, x + w / 2, y + px * 0.7, px, '#ffffff', 'center', w - px * 1.2); octx.fillStyle = '#fff'; octx.fillRect(x + 2 * b, y + px * 2.1, w - 4 * b, b);
-        const lv = f.k === 'rpglvup' && lt > 2.2 ? 6 : 5; [['H', 34 - (f.k === 'rpgbattle' && lt > 3.2 ? 8 : 0)], ['M', 12], ['Lv', lv]].forEach(([a, v], i) => { dotText(a, x + px * 0.8, y + px * (2.55 + i * 1.15), px * 0.9); dotText(String(v), x + w - px * 0.8, y + px * (2.55 + i * 1.15), px * 0.9, '#ffffff', 'right'); }); };
-      if (f.k === 'rpgbattle') {
-        status(W * 0.04, u * 0.05, Math.max(px * 6.5, W * 0.3));
-        const sq = rpgSeq([['まものの むれが あらわれた！', 1.8], [`${nm}は どうする？`, 99]], lt), msgY = rpgMsg(W, H, [[typed(sq.i ? `${nm}は どうする？` : 'まものの むれが あらわれた！', 0, sq.l), 'まものの むれが あらわれた！']], lt, b, px, sq.i === 0);
-        if (sq.i) { const cw = Math.max(px * 11, W * 0.62), ch = px * 3.7, cx = W * 0.04, cy = msgY - ch - u * 0.02, cmd = ['たたかう', 'まほう', 'どうぐ', 'にげる'], cur = Math.floor(sq.l / 0.9) % 4; rpgWin(cx, cy, cw, ch, b);
-          cmd.forEach((c, i) => { const xx = cx + px * 1.6 + (i >> 1) * cw * 0.48, yy = cy + px * 0.7 + (i & 1) * px * 1.35; dotText(c, xx, yy, px, '#ffffff', 'left', cw * 0.46); if (i === cur && Math.floor(lt * 3) % 3) dotText('▶', xx - px * 1.05, yy, px); }); }
-      }
-      else if (f.k === 'rpgattack') {
-        const sq = rpgSeq([[`${nm}の こうげき！`, 1.2], ['ずばっ！', 0.5], ['まものに 32の ダメージ！', 99]], lt);
-        if (sq.i === 1) { const dx = (rnd(Math.floor(lt * 30)) - 0.5) * W * 0.05 * k; octx.drawImage(tmp, dx, 0); if (sq.l < 0.15 && Math.floor(sq.l * 30) % 2 === 0) { octx.fillStyle = '#fff'; octx.fillRect(0, 0, W, H); } const L = u * 0.5, e = Math.min(1, sq.l / 0.15); octx.strokeStyle = '#fff'; octx.lineWidth = b * 2; octx.beginPath(); octx.moveTo(W / 2 + L / 2, H * 0.3); octx.lineTo(W / 2 + L / 2 - L * e, H * 0.3 + L * e); octx.stroke(); }
-        status(W * 0.04, u * 0.05, Math.max(px * 6.5, W * 0.3));
-        rpgMsg(W, H, sq.i === 2 ? [`${nm}の こうげき！`, [typed('まものに 32の ダメージ！', 0, sq.l), 'まものに 32の ダメージ！']] : [[typed(`${nm}の こうげき！`, 0, sq.i ? 9 : sq.l), 'まものに 32の ダメージ！']], lt, b, px, sq.i === 2);
-      }
-      else if (f.k === 'rpglvup') {
-        const sq = rpgSeq([['まものを やっつけた！', 1.4], ['けいけんちを 120 かくとく！', 1.0], ['lv', 99]], lt);
-        if (sq.i === 2) { const sb = Math.max(3, Math.round(W / 110)); for (let i = 0; i < 10; i++) { const on = Math.sin(lt * 5 + i * 2); if (on > 0) sprite(octx, SPR.star, rnd(i) * W, rnd(i + 30) * H * 0.6, sb, i % 2 ? '#ffe14a' : '#ffffff'); } }
-        status(W * 0.04, u * 0.05, Math.max(px * 6.5, W * 0.3));
-        const L = [['まものを やっつけた！'], ['まものを やっつけた！', 'けいけんちを 120 かくとく！'], [`${nm}は レベルが あがった！`, 'ちからが 2 あがった！']][sq.i];
-        rpgMsg(W, H, L.map((l, i) => i === L.length - 1 ? [typed(l, 0, sq.l), l] : l), lt, b, px, sq.l > 1.5);
-      }
-      else if (f.k === 'rpgstatus') {
-        const w = Math.max(px * 10, W * 0.62), x = (W - w) / 2, y = H * 0.12, rows = [['なまえ', nm], ['レベル', '5'], ['HP', '34/34'], ['MP', '12/12'], ['ちから', '18'], ['すばやさ', '11'], ['ゴールド', '250']], h = px * (1.6 + rows.length * 1.35);
-        const n = Math.min(rows.length, Math.floor(lt / 0.12) + 1); rpgWin(x, y, w, h, b);
-        rows.slice(0, n).forEach(([a, v], i) => { dotText(a, x + px * 1.1, y + px * 0.8 + i * px * 1.35, px); dotText(v, x + w - px * 1.1, y + px * 0.8 + i * px * 1.35, px, '#ffffff', 'right', w * 0.5); });
-      }
-      else if (f.k === 'rpgtalk') {
-        const all = String(f.txt || 'ここは はじまりの むら です。\nゆっくり していってね！').split('\n').slice(0, 2); let rest = lt, out2 = [];
-        for (const l of all) { const n = Math.floor(rest * 12); out2.push(l.slice(0, Math.max(0, n))); rest -= l.length / 12 + 0.3; if (rest < 0) break; }
-        rpgMsg(W, H, out2.map((l, i) => [l, all[i]]).concat(all.slice(out2.length).map(l => ['', l])), lt, b, px, rest > 0);
-      }
-      else if (f.k === 'rpgtreasure') {
-        const sb = Math.max(4, Math.round(W / 70)), op = lt > 0.8;
-        sprite(octx, op ? ['.OOOOOO.', 'O......O', 'OOOOOOOO', 'OYYWWYYO', 'OYYWWYYO', 'OYYYYYYO', 'OOOOOOOO'] : SPR.chest, W / 2, H * 0.45, sb, '#ffd23a');
-        if (op) { octx.globalAlpha *= 0.8; sprite(octx, SPR.star, W / 2, H * (0.42 - Math.min(1, (lt - 0.8) / 0.5) * 0.1), sb * 0.9, '#ffe14a'); octx.globalAlpha = Math.min(1, lt / 0.12, rem / 0.12); }
-        const sq = rpgSeq([[`${nm}は たからばこを あけた！`, 1.6], ['x', 99]], lt);
-        const got = `${(f.txt || 'ひかる いし').split('\n')[0]}を 手に入れた！`, op1 = `${nm}は たからばこを あけた！`;
-        rpgMsg(W, H, sq.i ? [op1, [typed(got, 0, sq.l), got]] : [[typed(op1, 0, sq.l), op1], ['', got]], lt, b, px, sq.i === 1);
-      }
-      octx.restore();
-    }
-    else if (f.k === 'fgselect') { octx.save(); octx.globalAlpha = Math.min(1, lt / 0.12, rem / 0.12); GS.draw(octx, W, H, 'fgselect', lt, { name: f.name, photo: tmp }); octx.restore(); }
-    else if (f.k.startsWith('fg')) {
-      const u = Math.min(W, H), ga = Math.min(1, lt / 0.12, rem / 0.12); octx.save(); octx.globalAlpha = ga;
-      if (f.k === 'fghud') {
-        const h2 = Math.floor(lt / 0.9), p2 = Math.max(0.12, 1 - h2 * 0.09), p1 = Math.max(0.3, 1 - Math.floor(lt / 2.3) * 0.12), f2 = lt % 0.9 < 0.12 && lt > 0.9, f1 = lt % 2.3 < 0.12 && lt > 2.3;
-        if (f2 || f1) { const dx = (rnd(Math.floor(lt * 40)) - 0.5) * W * 0.02 * k; octx.drawImage(tmp, dx, 0); }
-        fgHud(W, H, f, p1, p2, lt, { f1, f2 });
-        if (h2 >= 2) { const n = h2, ph = (lt % 0.9) / 0.9; if (ph < 0.7) { octx.save(); octx.globalAlpha = ga * (1 - ph / 0.7); outText(`${n} HITS`, W * 0.06, H * 0.2, u * 0.07, '#ffd23a', 'left'); octx.restore(); } }
-      }
-      else if (f.k === 'fground') {
-        fgHud(W, H, f, 1, 1, lt, { timer: 99 });
-        if (lt < 1.4) popWord(W, H, 'ROUND 1', '#ffffff', lt, 0.45, 0.1);
-        else { if (lt < 1.5) { octx.fillStyle = 'rgba(255,255,255,.6)'; octx.fillRect(0, 0, W, H); } popWord(W, H, 'FIGHT!', '#ff3b5c', lt - 1.4, 0.45, 0.14); }
-      }
-      else if (f.k === 'fgko') {
-        const p2 = Math.max(0, 0.3 - lt * 0.6), hitF = lt > 0.4 && lt < 0.55;
-        if (hitF) { octx.fillStyle = '#fff'; octx.fillRect(0, 0, W, H); }
-        else if (lt < 2) { octx.save(); octx.globalCompositeOperation = 'saturation'; octx.globalAlpha = ga * Math.min(1, (lt - 0.55) * 3) * 0.8; octx.fillStyle = '#808080'; octx.fillRect(0, 0, W, H); octx.restore(); }
-        fgHud(W, H, f, 0.62, p2, lt, { timer: 47 });
-        if (lt > 0.55 && lt < 2.2) { if (Math.floor(lt * 5) % 2 === 0) popWord(W, H, 'K.O.', '#ff3b5c', lt - 0.55, 0.45, 0.2); }
-        else if (lt >= 2.2) { popWord(W, H, 'YOU WIN!', '#ffd23a', lt - 2.2, 0.42, 0.1); outText(f.name || 'YOU', W / 2, H * 0.52, u * 0.07, '#ffffff', 'center', W * 0.9); }
-      }
-      else if (f.k === 'fgspecial') {
-        if (lt < 0.1) { octx.fillStyle = '#fff'; octx.fillRect(0, 0, W, H); }
-        else {
-          octx.fillStyle = `rgba(10,0,30,${0.65 * k})`; octx.fillRect(0, 0, W, H);
-          octx.save(); octx.strokeStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 26; i++) { const yy = rnd(i) * H, len = W * (0.2 + rnd(i + 5) * 0.4), xx = ((lt * (2 + rnd(i + 9) * 2) + rnd(i + 3)) % 1.6 - 0.3) * W; octx.lineWidth = Math.max(1, u * 0.004 * (1 + rnd(i + 7) * 2)); octx.beginPath(); octx.moveTo(xx, yy); octx.lineTo(xx - len, yy); octx.stroke(); } octx.restore();
-          const slide = Math.min(1, (lt - 0.1) / 0.25), bh = H * 0.26, by = H * 0.37, sk = W * 0.12, off = (1 - slide) * W * 1.2;
-          octx.save(); octx.beginPath(); octx.moveTo(sk - off, by); octx.lineTo(W + sk - off, by); octx.lineTo(W - sk - off, by + bh); octx.lineTo(-sk - off, by + bh); octx.closePath(); octx.save(); octx.clip(); const z = 1.7; octx.drawImage(tmp, W * (1 - z) / 2 - off, by + bh / 2 - H * z / 2, W * z, H * z); octx.fillStyle = 'rgba(255,120,0,.15)'; octx.fillRect(0, 0, W, H); octx.restore();
-          octx.lineWidth = Math.max(3, u * 0.012); octx.strokeStyle = '#ffd23a'; octx.stroke(); octx.restore();
-          if (lt > 0.35) { const z2 = Math.min(1, (lt - 0.35) / 0.15), sz = u * 0.1 * (2 - z2); outText(f.txt || 'ひっさつ パンチ！', W / 2, by + bh + H * 0.04, sz, '#ffd23a', 'center', W * 0.92); }
-        }
-      }
-      else if (f.k === 'fgvs') {
-        octx.fillStyle = '#000'; octx.fillRect(0, 0, W, H);
-        const sl = 1 - Math.min(1, lt / 0.3), sk = W * 0.1;
-        const half = (side) => {
-          const o = side * sl * W * 0.6; octx.save(); octx.beginPath();
-          if (side < 0) { octx.moveTo(o, 0); octx.lineTo(W / 2 + sk + o, 0); octx.lineTo(W / 2 - sk + o, H); octx.lineTo(o, H); } else { octx.moveTo(W / 2 + sk + 6 + o, 0); octx.lineTo(W + o, 0); octx.lineTo(W + o, H); octx.lineTo(W / 2 - sk + 6 + o, H); }
-          octx.closePath(); octx.clip();
-          if (side < 0) octx.drawImage(tmp, -W * 0.25 + o, 0); else { octx.translate(W * 1.25 + o, 0); octx.scale(-1, 1); octx.drawImage(tmp, 0, 0); }
-          octx.restore(); octx.save(); octx.globalCompositeOperation = 'multiply'; octx.fillStyle = side < 0 ? 'rgba(255,120,120,1)' : 'rgba(120,160,255,1)'; octx.beginPath(); if (side < 0) { octx.moveTo(o, 0); octx.lineTo(W / 2 + sk + o, 0); octx.lineTo(W / 2 - sk + o, H); octx.lineTo(o, H); } else { octx.moveTo(W / 2 + sk + 6 + o, 0); octx.lineTo(W + o, 0); octx.lineTo(W + o, H); octx.lineTo(W / 2 - sk + 6 + o, H); } octx.fill(); octx.restore();
-        };
-        half(-1); half(1);
-        if (lt > 0.3) { popWord(W, H, 'VS', '#ffd23a', lt - 0.3, 0.5, 0.2); outText(f.name || 'YOU', W * 0.04, H * 0.86, u * 0.08, '#ffffff', 'left', W * 0.45); outText(f.txt || 'RIVAL', W * 0.96, H * 0.86, u * 0.08, '#ffffff', 'right', W * 0.45); }
-      }
-      else if (f.k === 'fgperfect') {
-        fgHud(W, H, f, 1, 0, lt, { timer: 62 });
-        const sb = Math.max(3, Math.round(W / 110)); for (let i = 0; i < 12; i++) { const on = Math.sin(lt * 5 + i * 2.1); if (on > 0) sprite(octx, SPR.star, W * (0.1 + rnd(i) * 0.8), H * (0.3 + rnd(i + 20) * 0.35), sb, i % 2 ? '#ffd23a' : '#ffffff'); }
-        popWord(W, H, 'PERFECT!', Math.floor(lt * 4) % 2 ? '#ffd23a' : '#ffffff', lt, 0.47, 0.11);
-      }
-      octx.restore();
-    }
+    else if (/^(rpg|fg)/.test(f.k) && GS.has(f.k)) { const hits = []; octx.save(); octx.globalAlpha = Math.min(1, lt / 0.12, rem / 0.12); GS.draw(octx, W, H, f.k, lt, gsOpts(f, hits)); octx.restore(); FXH.set(f.id, hits); }
     else if (f.k === 'mono') { octx.save(); octx.globalCompositeOperation = 'saturation'; octx.globalAlpha = k; octx.fillStyle = '#808080'; octx.fillRect(0, 0, W, H); octx.restore(); }
   }
 };
@@ -1135,7 +1043,7 @@ const TOOLS = {
   left: c => moveClip(c, -1), right: c => moveClip(c, 1),
   dup: c => { const n = JSON.parse(JSON.stringify(c)); n.id = uid(); P.clips.splice(P.clips.indexOf(c) + 1, 0, n); vidCopy(n); S.sel = { k: 'c', id: n.id }; commit(); refresh(); toast('複製しました'); },
   del: c => { P.clips = P.clips.filter(x => x !== c); S.sel = null; ensureMedia(); commit(); refresh(); seek(Math.min(E.t, total())); delToast(); },
-  tedit: T => textEdit(T), tfont: T => fontSheet(T), tstyle: T => tstyleSheet(T),
+  tedit: T => textEditInline(T), tfont: T => fontSheet(T), tstyle: T => tstyleSheet(T),
   tanim: T => openSheet(`<div class="sh">出かたの動き</div>${chips('a', TANIMS, T.an)}`, { a: v => { T.an = v; commit(); seek(T.s); play(); setTimeout(() => { if (E.t > T.s + 1.2) pause(); }, 1300); TOOLS.tanim(T); } }, { low: true }),
   ttime: T => timeSheet(T, 't'),
   ttpl: T => tplSheet(T),
@@ -1156,9 +1064,9 @@ const TOOLS = {
   adel: a => { P.auds = P.auds.filter(x => x !== a); S.sel = null; ensureMedia(); commit(); refresh(); delToast(); },
 };
 const fgNameSheet = f => {
-  const sp = f.k === 'fgspecial', nm = f.name || 'YOU', tx = f.txt || (sp ? 'ひっさつ パンチ！' : 'RIVAL');
+  const sp = f.k === 'fgspecial', nm = f.name || 'YOU', tx = (sp ? f.txt : f.txt2 || f.txt) || (sp ? 'ひっさつ パンチ！' : 'RIVAL');
   openSheet(`<div class="sh">名前・文字</div>${sp ? '' : `<p class="note">1Pの名前(左)</p><textarea class="tx" id="fgN" style="min-height:44px">${esc(nm)}</textarea>`}<p class="note">${sp ? 'わざの名前' : '2Pの名前(右)'}</p><textarea class="tx" id="fgT" style="min-height:44px">${esc(tx)}</textarea><p class="note">名前は全部の格闘ゲーム風エフェクトで、それぞれ別に決められます。</p><button class="btn" data-a="ok">きめる</button>`, {
-    ok: () => { if ($('#fgN')) f.name = $('#fgN').value.trim().slice(0, 12) || 'YOU'; f.txt = $('#fgT').value.trim().slice(0, 16) || undefined; closeSheet(); commit(); previewRange(f.s, f.d); },
+    ok: () => { if ($('#fgN')) f.name = $('#fgN').value.trim().slice(0, 12) || 'YOU'; if (sp) f.txt = $('#fgT').value.trim().slice(0, 16) || undefined; else { f.txt2 = $('#fgT').value.trim().slice(0, 12) || undefined; delete f.txt; } closeSheet(); commit(); previewRange(f.s, f.d); },
   });
 };
 const vidCopy = c => { if (c.k === 'v') vidOf(c); };
@@ -1317,20 +1225,44 @@ const tplSheet = T => { openSheet(`<div class="sh">テンプレート</div>${tpl
 /* 文字 */
 const textNew = (s = E.t, d) => {
   const T0 = total();
-  let tp = 'pop';
-  openSheet(`<div class="sh">文字を入れる</div><textarea class="tx" id="txIn" placeholder="ここに文字"></textarea><p class="note">見た目をえらぶ(あとで変えられます)</p>${tplGrid('', tp)}<button class="btn" data-a="ok">入れる</button>`, {
-    tp: v => { tp = v; sheetIn.querySelectorAll('.tpg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); },
-    ok: () => {
-      const v = $('#txIn').value.trim(); if (!v) return toast('文字を入れてください');
-      const T = { id: uid(), text: v, s: clamp(s, 0, Math.max(0, T0 - 0.3)), d: d || Math.min(3, Math.max(1, T0 - s)) || 3, x: 0.5, y: P.texts.length % 2 ? 0.78 : 0.5, size: v.length > 12 ? 0.065 : 0.09, color: '#ffffff', bg: '#17161b', font: 'Zen Maru Gothic', st: 'outline', an: 'pop' };
-      if (!T0) T.s = 0;
-      applyTpl(T, tp);
-      P.texts.push(T); S.sel = { k: 't', id: T.id }; closeSheet(); commit(); refresh(); seek(T.s + 0.5); follow();
-      hint('指で動かせます。2本指で大きさと向き、ダブルタップで文字を直せます');
+  if (E.playing) pause();
+  const T = { id: uid(), text: '', s: clamp(s, 0, Math.max(0, T0 - 0.3)), d: d || Math.min(3, Math.max(1, T0 - s)) || 3, x: 0.5, y: P.texts.length % 2 ? 0.7 : 0.42, size: 0.09, color: '#ffffff', bg: '#17161b', font: 'Zen Maru Gothic', st: 'outline', an: 'pop' };
+  if (!T0) T.s = 0;
+  applyTpl(T, 'pop');
+  P.texts.push(T); S.sel = { k: 't', id: T.id }; refresh(); seek(T.s + 0.5); follow();
+  textEditInline(T, true);
+};
+/* 画面の上で、そのまま文字を打つ */
+let TEDIT = null;
+const textEditInline = (T, isNew) => {
+  if (E.playing) pause();
+  if (E.t < T.s || E.t >= T.s + T.d) { seek(T.s + Math.min(0.5, T.d / 2)); follow(); }
+  TEDIT = T; E.dirty = true;
+  const m = c2s(), W = out.width, H = out.height, px = T.size * W * m.k, pix = T.st === 'pixel' || T.st === 'rpg';
+  INED.open({
+    x: m.r.left + T.x * W * m.k, y: m.r.top + T.y * H * m.k, align: T.st === 'rpg' ? 'center' : 'center', px: Math.max(12, px), font: `"${T.font}", ${pix ? '"DotGothic16", ' : ''}"Zen Maru Gothic", sans-serif`, weight: FW[T.font] || 400,
+    color: T.color, bg: T.st === 'rpg' || T.st === 'box' ? (T.bg || '#17161b') : null, stroke: T.st === 'outline' || T.st === 'pixel' ? (T.bg || '#17161b') : null, shadow: T.st === 'shadow', rot: (T.rot || 0) * Math.PI / 180,
+    multi: true, value: T.text, placeholder: 'ここに入力', maxW: innerWidth * 0.94,
+    onInput: v => { T.text = v; E.dirty = true; },
+    onDone: v => {
+      TEDIT = null; T.text = v;
+      if (!v.trim()) { P.texts = P.texts.filter(x => x !== T); S.sel = null; if (isNew) { refresh(); return; } }
+      commit(); refresh();
+      if (isNew && v.trim()) hint('指で動かせます。2本指で大きさと向き。もう一度タップすると直せます');
     },
   });
-  drawTpls(''); $('#txIn').oninput = e => drawTpls(e.target.value.split('\n')[0]);
-  setTimeout(() => $('#txIn') && $('#txIn').focus(), 250);
+};
+const editFxInline = (f, h) => {
+  const snap = JSON.stringify({ name: f.name, txt: f.txt, txt2: f.txt2, ov: f.ov });
+  EDF = { f, key: h.key }; E.dirty = true;
+  const m = c2s(), isBig = h.big && /^[\x20-\x7e]*$/.test(h.value);
+  INED.open({
+    x: m.r.left + h.ax * m.k, y: m.r.top + (h.y + h.h / 2) * m.k, align: h.align, px: Math.max(12, h.px * m.k), font: isBig ? '"Press Start 2P", monospace' : '"DotGothic16", monospace',
+    color: h.col, bg: h.bg || 'rgba(0,0,0,.25)', stroke: h.bg ? null : '#17161b', multi: h.multi, value: h.value, maxW: Math.max(80, h.maxW * m.k), minW: Math.min(h.w * m.k, innerWidth * 0.9), selectAll: true,
+    onInput: v => { GS.setVal(f, h.key, v); E.dirty = true; },
+    onDone: (v, cancel) => { if (cancel) Object.assign(f, JSON.parse(snap)); else GS.setVal(f, h.key, v); EDF = null; E.dirty = true; commit(); refresh(); },
+  });
+  hint('そのまま打てます。終わったら「完了」');
 };
 const textEdit = T => { openSheet(`<div class="sh">文字を直す</div><textarea class="tx" id="txIn">${esc(T.text)}</textarea><button class="btn" data-a="ok">できた</button>`, { ok: () => { closeSheet(); } }, { onClose: () => { commit(); refresh(); } }); $('#txIn').oninput = e => { T.text = e.target.value; E.dirty = true; }; };
 const fontSheet = T => { openSheet(`<div class="sh">字体</div>${[['jp', '日本語'], ['dot', 'ドット(ゲーム風)'], ['en', '英字']].map(([g, n]) => `<p class="gh">${n}</p><div class="chips fonts">${FONTS.filter(f => f[2] === g).map(([f, nm]) => `<button data-a="f" data-v="${f}" class="${T.font === f ? 'on' : ''}" style="font-family:'${f}',${g === 'dot' ? "'DotGothic16'," : ''}'Zen Maru Gothic'">${nm}</button>`).join('')}</div>`).join('')}${slider('s', '大きさ', Math.round(T.size * 100), 3, 25, 0.5)}`, { f: v => { T.font = v; if (DOTF.has(v) && !['pixel', 'rpg'].includes(T.st)) T.st = 'pixel'; commit(); document.fonts.load(fontOf(T, 40), T.text).then(() => { PXC.clear(); E.dirty = true; }); E.dirty = true; sheetIn.querySelectorAll('[data-a=f]').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }, s: v => { T.size = v / 100; E.dirty = true; }, sEnd: () => commit() }, { low: true }); };
@@ -1381,11 +1313,17 @@ $('#stage').addEventListener('pointerdown', e => {
   let hit = null; for (const T of [...P.texts].reverse()) { const b = TBOX.get(T.id); if (b && inBox(b, x, y)) { hit = T; break; } }
   if (hit) {
     const now = performance.now();
-    if (lastTap.id === hit.id && now - lastTap.t < 330) { lastTap = { id: null, t: 0 }; drag = null; PTR.clear(); S.sel = { k: 't', id: hit.id }; refresh(); return textEdit(hit); }
+    if (lastTap.id === hit.id && now - lastTap.t < 330) { lastTap = { id: null, t: 0 }; drag = null; PTR.clear(); S.sel = { k: 't', id: hit.id }; refresh(); return textEditInline(hit); }
     lastTap = { id: hit.id, t: now };
-    if (!(S.sel && S.sel.id === hit.id)) { S.sel = { k: 't', id: hit.id }; refresh(); }
-    drag = { T: hit, mode: 'move', x0: x, y0: y, tx: hit.x, ty: hit.y, m };
-  } else if (sel && PTR.size === 1) { S.sel = null; refresh(); }
+    const was = !!(S.sel && S.sel.id === hit.id); if (!was) { S.sel = { k: 't', id: hit.id }; refresh(); }
+    drag = { T: hit, mode: 'move', x0: x, y0: y, tx: hit.x, ty: hit.y, m, was };
+  } else {
+    // エフェクトの文字(RPG・格闘ゲーム風)をタップ
+    const at = P.fxs.filter(f => E.t >= f.s && E.t < f.s + f.d && FXH.has(f.id)).reverse(); let fh = null;
+    for (const f of at) { const h = GS.hitAt(FXH.get(f.id), x, y); if (h) { fh = { f, h }; break; } }
+    if (fh) { fxTap = { ...fh, x: e.clientX, y: e.clientY }; return; }
+    if (sel && PTR.size === 1) { S.sel = null; refresh(); }
+  }
 });
 window.addEventListener('pointermove', e => {
   if (PTR.has(e.pointerId)) PTR.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1400,7 +1338,11 @@ window.addEventListener('pointermove', e => {
   }
   E.dirty = true;
 }, { passive: false });
-const endPtr = e => { PTR.delete(e.pointerId); if (drag && (drag.mode !== 'pinch' || PTR.size === 0)) { drag = null; guides(false, false); commit(); } else if (drag && drag.mode === 'pinch' && PTR.size === 1) { /* 1本残ったら何もしない */ } };
+let fxTap = null;
+const endPtr = e => {
+  if (fxTap) { const ft = fxTap; fxTap = null; PTR.delete(e.pointerId); if (e.type === 'pointerup' && Math.hypot(e.clientX - ft.x, e.clientY - ft.y) < 10) editFxInline(ft.f, ft.h); return; }
+  if (drag && drag.mode === 'move' && drag.was && e.type === 'pointerup' && PTR.size === 1 && Math.abs(drag.T.x - drag.tx) < 0.002 && Math.abs(drag.T.y - drag.ty) < 0.002) { const T = drag.T; drag = null; PTR.delete(e.pointerId); guides(false, false); return textEditInline(T); }
+  PTR.delete(e.pointerId); if (drag && (drag.mode !== 'pinch' || PTR.size === 0)) { drag = null; guides(false, false); commit(); } else if (drag && drag.mode === 'pinch' && PTR.size === 1) { /* 1本残ったら何もしない */ } };
 window.addEventListener('pointerup', endPtr); window.addEventListener('pointercancel', endPtr);
 
 /* ---------- 素材を入れる ---------- */
